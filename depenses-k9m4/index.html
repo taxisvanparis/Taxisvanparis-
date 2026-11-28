@@ -95,7 +95,7 @@ label{display:block;color:var(--mut);font-size:13px;text-transform:uppercase;let
 .pc-ab b{display:block;font-size:22px;margin-top:2px;color:var(--gold)}.pc-ab div.A b{color:#6ea8ff}.pc-ab span{font-size:12px;color:var(--mut)}
 .pc-todo{margin-top:12px;border:2px solid var(--gold);border-radius:16px;padding:12px;background:#0f0c04}.pc-th{font-weight:800;font-size:16px;margin-bottom:8px}.pc-th span{color:var(--mut);font-weight:600;font-size:13px;margin-left:6px}
 .pc-tc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}.pc-tt{display:flex;flex-direction:column;gap:2px}.pc-tt span{font-size:12px;color:var(--mut)}
-.pc-tc.ok{border-color:#1f5a38;background:#0b1a11}.pc-paid{margin-top:8px;font-weight:800;color:var(--green)}
+.pc-tc.ok{border-color:#1f5a38;background:#0b1a11}.pc-fac{display:flex;gap:10px;align-items:center;width:100%;margin-top:8px;padding:6px;border-radius:10px;border:1px solid #5a4a20;background:#1a1608;color:var(--ink);text-align:left;font:inherit;cursor:pointer}.pc-fac img{width:34px;height:44px;object-fit:cover;border-radius:5px;background:#fff}.pc-fac b{display:block;font-size:13px;color:var(--gold)}.pc-fac small{font-size:12px;color:var(--mut)}.pc-fac.no{display:block;border-style:dashed;border-color:#5a3434;background:transparent;color:var(--red);font-size:13px;font-weight:700;cursor:default}.fac-ov{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.94);display:flex;flex-direction:column}.fac-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px 12px}.fac-bar b{display:block}.fac-bar small{color:var(--mut);font-size:12px}.fac-bar button{background:#222;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-weight:700;font:inherit}.fac-im{flex:1;overflow:auto;display:grid;place-items:center;padding:0 10px 20px}.fac-im img{max-width:100%;height:auto;border-radius:6px}.pc-paid{margin-top:8px;font-weight:800;color:var(--green)}
 .pc-tf{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:8px}.pc-tf input{min-width:0;font-size:17px;padding:10px}.pc-tf button{border:1px solid #5a4a20;background:#1a1608;color:var(--gold);border-radius:10px;font-weight:800;padding:0 14px;min-height:46px}.pc-tf button.A{border-color:#2f4b78;background:#0d1626;color:#6ea8ff}
 .pc-day{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;font-weight:700;margin:16px 2px 6px}.pc-day span:first-child::first-letter{text-transform:uppercase}
 #pcPer{text-transform:none;font-size:16px;text-align:center}#pcPer::first-letter{text-transform:uppercase}#pcRange>div{min-width:0}#pcRange input{min-width:0;width:100%;font-size:16px}
@@ -538,7 +538,7 @@ render();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDocs, onSnapshot, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, getDoc, getDocs, onSnapshot, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyBN8uBFONIt1tDTH9C-NIQKeulFdJ2m26Q",authDomain:"taxis-van-paris-by-abts.firebaseapp.com",projectId:"taxis-van-paris-by-abts",storageBucket:"taxis-van-paris-by-abts.firebasestorage.app",messagingSenderId:"53887245170",appId:"1:53887245170:web:2a3b785d734c54e01f9beb"},"frais");
 const auth=getAuth(app);
 let db;try{db=initializeFirestore(app,{localCache:persistentLocalCache()})}catch(e){db=initializeFirestore(app,{})}
@@ -551,7 +551,7 @@ const shift=(m,n)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,mo-
 const mName=m=>{const [y,mo]=m.split('-');return new Date(+y,+mo-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
 const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)};
 const CATS=['Carburant','Péage','Entretien','Lavage','Parking','Assurance','Autre'];
-let user=null,people=[],all=[],regles={},fm=today().slice(0,7),unsub=[],fromCache=false,pcAll=[],pcTg=[],pcMode='jour',pcD=today(),pcDu=today(),pcAu=today();
+let user=null,people=[],all=[],regles={},fm=today().slice(0,7),unsub=[],fromCache=false,pcAll=[],pcTg=[],pcFac={},pcMode='jour',pcD=today(),pcDu=today(),pcAu=today();
 const MAX=5000;
 const locked=m=>!!(regles[m]&&regles[m].regle);
 const FLAG={A:'A',B:'B'};
@@ -583,6 +583,7 @@ onAuthStateChanged(auth,async u=>{
   // Paiements chauffeurs (commun A/B) : courses du tableau de bord marquées « Par A / Par B »
   unsub.push(onSnapshot(query(collection(db,'reservations'),where('tournage','==',true)),s=>{pcTg=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.tournage===true);pcDraw()},e=>{console.error(e)}));
   unsub.push(onSnapshot(query(collection(db,'reservations'),where('paye.montant','>',0)),s=>{pcAll=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.paye&&Number(r.paye.montant)>0);pcDraw()},e=>{console.error(e)}));
+  unsub.push(onSnapshot(collection(db,'factures_chauffeurs'),s=>{pcFac={};s.docs.forEach(d=>pcFac[d.id]=d.data());pcDraw()},()=>{}));
   unsub.push(onSnapshot(collection(db,'frais_communs_mois'),s=>{regles={};s.docs.forEach(d=>regles[d.id]=d.data());draw()},()=>{}));
 });
 function draw(){
@@ -634,9 +635,11 @@ function pcDraw(){
   if($('dPC').hidden)return;
   const [du,au]=pcBornes();
   const tg=pcTg.filter(r=>r.statut!=='annulée'&&r.date>=du&&r.date<=au).sort((a,b)=>((a.date||'')+(a.heure||'')).localeCompare((b.date||'')+(b.heure||'')));
+  const facDe=r=>r.lienCourse&&pcFac[r.lienCourse],passe=tg.filter(r=>(r.date||'')<=today()),nFac=passe.filter(facDe).length;
   const nPay=tg.filter(r=>r.paye&&Number(r.paye.montant)>0).length,hors=todo.filter(r=>!(r.date>=du&&r.date<=au)).length;
-  $('pcTodo').innerHTML=tg.length||hors?`<div class="pc-todo"><div class="pc-th">🎬 Tournage <span>${tg.length} course${tg.length>1?'s':''} · ${nPay} payée${nPay>1?'s':''}</span></div>`+tg.map(r=>{const pd=r.paye&&Number(r.paye.montant)>0;
+  $('pcTodo').innerHTML=tg.length||hors?`<div class="pc-todo"><div class="pc-th">🎬 Tournage <span>${tg.length} course${tg.length>1?'s':''} · ${nPay} payée${nPay>1?'s':''}${passe.length?` · 📄 ${nFac}/${passe.length} facture${passe.length>1?'s':''}`:''}</span></div>`+tg.map(r=>{const pd=r.paye&&Number(r.paye.montant)>0;
     return `<div class="pc-tc${pd?' ok':''}" data-r="${esc(r.id)}"><div class="pc-tt"><b>${esc(r.chauffeurNom||'Chauffeur ?')}</b><span>${esc(r.date?dShort(r.date):'')} ${esc(r.heure||'')} · ${esc(String(r.nom||'').replace(/^🏨\s*/,''))}</span><span>${esc([r.dep,r.arr].map(x=>String(x||'?').split(',')[0]).join(' → '))}</span></div>`+
+    (facDe(r)?`<button type="button" class="pc-fac" data-fac="${esc(r.lienCourse)}"><img alt="" src="${esc(facDe(r).mini||'')}"><span><b>📄 Facture reçue</b><small>${esc(facDe(r).chauffeur||'')}${facDe(r).t&&facDe(r).t.toDate?' · '+facDe(r).t.toDate().toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):''} · voir</small></span></button>`:(r.date||'')<=today()?`<div class="pc-fac no">📄 Facture manquante</div>`:'')+
     (pd?`<div class="pc-paid">✓ Payé par ${esc(r.paye.par)} · ${eur(Number(r.paye.montant))}</div>`:`<div class="pc-tf" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><input data-nom placeholder="Nom du chauffeur" value="${esc(r.chauffeurNom||'')}"><input data-tel inputmode="tel" placeholder="Numéro (facultatif)"></div><div class="pc-tf"><input inputmode="decimal" placeholder="Tarif €" value="${r.prixChauffeur?String(r.prixChauffeur).replace('.',','):''}"><button type="button" data-p="A" class="A">Par A</button><button type="button" data-p="B">Par B</button></div>`)+'</div>'}).join('')+
     (hors?`<p class="mut" style="margin:8px 2px 0;font-size:13px">+ ${hors} course${hors>1?'s':''} tournage à payer en dehors de cette période</p>`:'')+'</div>':'';
   $('pcSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===pcMode));
@@ -655,8 +658,16 @@ function pcDraw(){
 }
 $('pcOpen').onclick=()=>{if(!user){toast('Connecte-toi d\'abord dans Frais communs');$('dFC').hidden=false;return}pcD=today();$('dPC').hidden=false;pcDraw()};
 $('pcClose').onclick=()=>$('dPC').hidden=true;
-$('pcTodo').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const c=b.closest('[data-r]'),r=pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
-  const m=Math.round(num(c.querySelector('input').value)*100)/100;if(!(m>0)){toast('Écris d\'abord le tarif payé au chauffeur');c.querySelector('input').focus();return}
+async function voirFacture(code){
+  const f=pcFac[code]||{},o=document.createElement('div');o.className='fac-ov';
+  o.innerHTML=`<div class="fac-bar"><span><b>📄 Facture</b><small>${esc(f.chauffeur||'Chauffeur')}${f.plaque?' · '+esc(f.plaque):''} · ${esc(f.course&&f.course.date?dShort(f.course.date):'')} ${esc(f.course&&f.course.heure||'')}</small></span><button type="button">Fermer</button></div><div class="fac-im"><p class="mut">Chargement…</p></div>`;
+  document.body.appendChild(o);o.querySelector('button').onclick=()=>o.remove();
+  try{const s=await getDoc(doc(db,'factures_chauffeurs_img',code)),src=s.exists()?s.data().img:(f.mini||'');
+    o.querySelector('.fac-im').innerHTML=src?'<img alt="Facture">':'<p class="mut">Photo introuvable.</p>';if(src)o.querySelector('.fac-im img').src=src}
+  catch(err){o.querySelector('.fac-im').innerHTML='<p class="mut">Impossible d\'ouvrir la photo (connexion ou règle Firebase).</p>'}
+}
+$('pcTodo').onclick=async e=>{const fb=e.target.closest('[data-fac]');if(fb){voirFacture(fb.dataset.fac);return}const b=e.target.closest('[data-p]');if(!b)return;const c=b.closest('[data-r]'),r=pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
+  const ti=c.querySelector('input[inputmode="decimal"]'),m=Math.round(num(ti.value)*100)/100;if(!(m>0)){toast('Écris d\'abord le tarif payé au chauffeur');ti.focus();return}
   const nom=(c.querySelector('[data-nom]')||{value:''}).value.trim(), tel=(c.querySelector('[data-tel]')||{value:''}).value.trim();
   if(!nom){toast('Écris d\'abord le nom du chauffeur');c.querySelector('[data-nom]').focus();return}
   const p=people.find(x=>x.lettre===b.dataset.p);b.disabled=true;

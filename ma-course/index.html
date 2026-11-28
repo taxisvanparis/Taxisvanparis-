@@ -613,7 +613,7 @@ function finChauffeur(){
   el.hidden=false;if($('cNav'))$('cNav').hidden=true;
 }
 /* --- Chauffeur : course tournage terminée → photo de la facture (factures_chauffeurs/{code}) --- */
-const facRef=()=>doc(db,'factures_chauffeurs',code);
+const facRef=()=>doc(db,'factures_chauffeurs',code),facImgRef=()=>doc(db,'factures_chauffeurs_img',code);
 let facEtat=null,facLu=false;
 function factureChauffeur(){
   let el=$('facCh');
@@ -621,28 +621,30 @@ function factureChauffeur(){
   if(!CHAUF||!tg||etapeCour()!=='fin'){if(el)el.hidden=true;return}
   const fin=$('finCh');if(!fin)return;
   if(!el){el=document.createElement('section');el.id='facCh';el.className='card';el.style.cssText='border-color:var(--gold)';fin.parentNode.insertBefore(el,fin.nextSibling)}
-  if(!facLu){facLu=true;getDoc(facRef()).then(s=>{if(s.exists()&&s.data().img){facEtat=s.data();dessinerFac()}}).catch(()=>{})}
+  if(!facLu){facLu=true;getDoc(facRef()).then(s=>{if(s.exists()&&s.data().mini){facEtat=s.data();dessinerFac()}}).catch(()=>{})}
   el.hidden=false;dessinerFac();
 }
 function dessinerFac(){
   const el=$('facCh');if(!el)return;
-  if(facEtat&&facEtat.img){
+  if(facEtat&&facEtat.mini){
     el.innerHTML='<h2>📄 Votre facture</h2><div style="display:flex;gap:12px;align-items:center"><img id="facImg" alt="Facture envoyée" style="width:56px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><div><b style="color:var(--green)">✓ Facture envoyée</b><p class="sub" style="margin:2px 0 0">Merci ! Taxis Van Paris l\'a bien reçue.</p></div></div><button type="button" class="b" id="bFacR" style="width:100%;margin-top:12px">Remplacer la photo</button>';
-    $('facImg').src=facEtat.img;$('bFacR').onclick=()=>$('fFacG').click();
+    $('facImg').src=facEtat.mini;$('bFacR').onclick=()=>$('fFacG').click();
   }else{
     el.innerHTML='<h2>📄 Votre facture</h2><p class="sub" style="margin:0 0 12px">Pour faciliter votre paiement, merci d\'envoyer la photo de votre facture ou de votre fiche. Merci !</p><button type="button" class="b g" id="bFacC" style="width:100%">📷 Envoyer ma facture</button><button type="button" class="b" id="bFacG" style="width:100%;margin-top:8px">🖼️ Choisir dans mes photos</button>';
     $('bFacC').onclick=()=>$('fFac').click();$('bFacG').onclick=()=>$('fFacG').click();
   }
 }
+function miniFacture(src){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,260/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.6))};im.onerror=ko;im.src=src})}
 function photoFacture(f){return new Promise((ok,ko)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{let max=1600,q=.72,out='';
   for(let i=0;i<6;i++){const k=Math.min(1,max/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',q);if(out.length<650000)break;max=Math.round(max*.8);q=Math.max(.5,q-.06)}
   URL.revokeObjectURL(u);out.length<850000?ok(out):ko(new Error('lourde'))};im.onerror=ko;im.src=u})}
 async function envoyerFacture(e){
   const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   toast('Envoi de la facture…');
-  try{const img=await photoFacture(f),c=(info&&info.course)||{};
-    await setDoc(facRef(),{code,img,course:{date:String(c.date||''),heure:String(c.heure||''),dep:String(c.dep||'').slice(0,300),arr:String(c.arr||'').slice(0,300),nom:String(c.nom||'').slice(0,80)},chauffeur:String((info&&info.chauffeur&&info.chauffeur.prenom)||'').slice(0,60),plaque:String((info&&info.vehicule&&info.vehicule.plaque)||'').slice(0,20),t:serverTimestamp()});
-    facEtat={img};dessinerFac();toast('✅ Facture envoyée, merci !')}
+  try{const img=await photoFacture(f),mini=await miniFacture(img),c=(info&&info.course)||{};
+    await setDoc(facImgRef(),{img,t:serverTimestamp()});
+    await setDoc(facRef(),{code,mini,course:{date:String(c.date||''),heure:String(c.heure||''),dep:String(c.dep||'').slice(0,300),arr:String(c.arr||'').slice(0,300),nom:String(c.nom||'').slice(0,80)},chauffeur:String((info&&info.chauffeur&&info.chauffeur.prenom)||'').slice(0,60),plaque:String((info&&info.vehicule&&info.vehicule.plaque)||'').slice(0,20),t:serverTimestamp()});
+    facEtat={mini};dessinerFac();toast('✅ Facture envoyée, merci !')}
   catch(err){toast(err&&err.code==='permission-denied'?'Envoi bloqué : règle Firebase à ajouter':'Facture non envoyée, réessayez')}
 }
 $('fFac').onchange=envoyerFacture;$('fFacG').onchange=envoyerFacture;
