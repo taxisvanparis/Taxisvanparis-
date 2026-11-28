@@ -2772,7 +2772,7 @@ function anonymise(title,location){
       if (!codes.length) { toast("Coche au moins une course", 3000); return; }
       const a = "abcdefghjkmnpqrstuvwxyz23456789", rr = new Uint32Array(20); crypto.getRandomValues(rr);
       const token = Array.from(rr, x => a[x % a.length]).join("");
-      const exp = Date.now() + 3 * 864e5;
+      const exp = Date.now() + 2 * 864e5;
       try {
         await setDoc(doc(db, "trad_suivi", token), { codes, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp() });
         const url = new URL("../suivi-tournage/?t=" + token, location.href).href;
