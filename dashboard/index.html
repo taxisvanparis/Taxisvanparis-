@@ -2762,10 +2762,12 @@ function anonymise(title,location){
     if (!L.length) { toast("Aucune course tournage avec un lien à suivre", 3500); return; }
     const ov = document.createElement("div"); ov.className = "modal-overlay"; ov.style.display = "flex";
     ov.innerHTML = `<div class="modal" style="max-width:420px"><h3>🎬 Lien de suivi tournage</h3><p style="font-size:13px;opacity:.8">Coche les courses à montrer sur le lien.</p>
+      <div id="sv-actifs" style="margin-bottom:10px"></div>
       <div id="sv-l">${L.map(r => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-sv="${esc(r.id)}" checked><span>${esc(r.heure || "—")} · ${esc(r.chauffeurNom || "Chauffeur à confirmer")} · ${esc(lieuCourt(r.dep))} → ${esc(lieuCourt(r.arr))}</span></label>`).join("")}</div>
       <div id="sv-out" style="margin-top:10px"></div>
       <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" id="sv-fermer">Fermer</button><button type="button" id="sv-go">Créer le lien</button></div></div>`;
     document.body.appendChild(ov);
+    chargerLiensSuivi(ov);
     ov.querySelector("#sv-fermer").onclick = () => ov.remove();
     ov.querySelector("#sv-go").onclick = async () => {
       const codes = [...ov.querySelectorAll("[data-sv]:checked")].map(x => reservationsCache.find(r => r.id === x.dataset.sv)).filter(Boolean).map(r => r.lienCourse);
@@ -2780,6 +2782,21 @@ function anonymise(title,location){
         ov.querySelector("#sv-copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast("Lien copié", 2000); };
       } catch (e) { console.error(e); toast("Lien pas créé, réessaie", 4000); }
     };
+  }
+  // Liste des liens de suivi actifs, avec annulation
+  async function chargerLiensSuivi(ov) {
+    const box = ov.querySelector("#sv-actifs");
+    try {
+      const snap = await getDocs(query(collection(db, "trad_suivi"), where("owner", "==", auth.currentUser.uid)));
+      const now = Date.now();
+      const actifs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.exp && x.exp.toMillis() > now);
+      box.innerHTML = actifs.length ? '<p style="font-size:13px;margin:0 0 6px">Liens actifs</p>' + actifs.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0"><span>${(x.codes || []).length} course(s) · expire le ${esc(new Date(x.exp.toMillis()).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><button type="button" data-svdel="${esc(x.id)}">Annuler</button></div>`).join("") : "";
+      box.querySelectorAll("[data-svdel]").forEach(btn => btn.onclick = async () => {
+        if (!confirm("Annuler ce lien ? Il ne marchera plus.")) return;
+        try { await deleteDoc(doc(db, "trad_suivi", btn.dataset.svdel)); toast("Lien annulé", 2500); chargerLiensSuivi(ov); }
+        catch (e) { console.error(e); toast("Annulation impossible, réessaie", 4000); }
+      });
+    } catch (e) { console.error(e); }
   }
   document.getElementById("btn-suivi") && document.getElementById("btn-suivi").addEventListener("click", ouvrirSuiviTournage);
   function renderReservations() {
