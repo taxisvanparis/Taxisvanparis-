@@ -637,7 +637,7 @@ function pcDraw(){
   const nPay=tg.filter(r=>r.paye&&Number(r.paye.montant)>0).length,hors=todo.filter(r=>!(r.date>=du&&r.date<=au)).length;
   $('pcTodo').innerHTML=tg.length||hors?`<div class="pc-todo"><div class="pc-th">🎬 Tournage <span>${tg.length} course${tg.length>1?'s':''} · ${nPay} payée${nPay>1?'s':''}</span></div>`+tg.map(r=>{const pd=r.paye&&Number(r.paye.montant)>0;
     return `<div class="pc-tc${pd?' ok':''}" data-r="${esc(r.id)}"><div class="pc-tt"><b>${esc(r.chauffeurNom||'Chauffeur ?')}</b><span>${esc(r.date?dShort(r.date):'')} ${esc(r.heure||'')} · ${esc(String(r.nom||'').replace(/^🏨\s*/,''))}</span><span>${esc([r.dep,r.arr].map(x=>String(x||'?').split(',')[0]).join(' → '))}</span></div>`+
-    (pd?`<div class="pc-paid">✓ Payé par ${esc(r.paye.par)} · ${eur(Number(r.paye.montant))}</div>`:`<div class="pc-tf"><input inputmode="decimal" placeholder="Tarif €" value="${r.prixChauffeur?String(r.prixChauffeur).replace('.',','):''}"><button type="button" data-p="A" class="A">Par A</button><button type="button" data-p="B">Par B</button></div>`)+'</div>'}).join('')+
+    (pd?`<div class="pc-paid">✓ Payé par ${esc(r.paye.par)} · ${eur(Number(r.paye.montant))}</div>`:`<div class="pc-tf" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><input data-nom placeholder="Nom du chauffeur" value="${esc(r.chauffeurNom||'')}"><input data-tel inputmode="tel" placeholder="Numéro (facultatif)"></div><div class="pc-tf"><input inputmode="decimal" placeholder="Tarif €" value="${r.prixChauffeur?String(r.prixChauffeur).replace('.',','):''}"><button type="button" data-p="A" class="A">Par A</button><button type="button" data-p="B">Par B</button></div>`)+'</div>'}).join('')+
     (hors?`<p class="mut" style="margin:8px 2px 0;font-size:13px">+ ${hors} course${hors>1?'s':''} tournage à payer en dehors de cette période</p>`:'')+'</div>':'';
   $('pcSeg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===pcMode));
   $('pcRange').hidden=pcMode!=='plage';$('pcDu').value=du;$('pcAu').value=au;
@@ -657,8 +657,13 @@ $('pcOpen').onclick=()=>{if(!user){toast('Connecte-toi d\'abord dans Frais commu
 $('pcClose').onclick=()=>$('dPC').hidden=true;
 $('pcTodo').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const c=b.closest('[data-r]'),r=pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
   const m=Math.round(num(c.querySelector('input').value)*100)/100;if(!(m>0)){toast('Écris d\'abord le tarif payé au chauffeur');c.querySelector('input').focus();return}
+  const nom=(c.querySelector('[data-nom]')||{value:''}).value.trim(), tel=(c.querySelector('[data-tel]')||{value:''}).value.trim();
+  if(!nom){toast('Écris d\'abord le nom du chauffeur');c.querySelector('[data-nom]').focus();return}
   const p=people.find(x=>x.lettre===b.dataset.p);b.disabled=true;
-  try{await updateDoc(doc(db,'reservations',r.id),{paye:{par:b.dataset.p,montant:m,le:Date.now(),uid:p?p.uid:''},prixChauffeur:m});toast('💶 '+eur(m)+' payé par '+b.dataset.p)}catch(err){console.error(err);toast('Pas enregistré, réessaie');b.disabled=false}};
+  try{await updateDoc(doc(db,'reservations',r.id),{chauffeurNom:nom,paye:{par:b.dataset.p,montant:m,le:Date.now(),uid:p?p.uid:''},prixChauffeur:m});
+    if(tel){const snap=await getDocs(collection(db,'chauffeurs'));const ex=snap.docs.find(d=>String(d.data().nom||'').trim().toLowerCase()===nom.toLowerCase());
+      if(ex)await updateDoc(doc(db,'chauffeurs',ex.id),{tel});else await addDoc(collection(db,'chauffeurs'),{nom,tel,vehicule:'',statut:'disponible',uid:null,suivi:true})}
+    toast('💶 '+eur(m)+' payé par '+b.dataset.p+' · '+nom)}catch(err){console.error(err);toast('Pas enregistré, réessaie');b.disabled=false}};
 $('pcSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;pcMode=b.dataset.m;if(pcMode==='plage'){pcAu=today();pcDu=addDays(pcAu,-6)}pcDraw()};
 $('pcPrev').onclick=()=>pcNav(-1);$('pcNext').onclick=()=>pcNav(1);
 function pcNav(n){if(pcMode==='jour')pcD=addDays(pcD,n);else if(pcMode==='mois')pcD=shift(pcD.slice(0,7),n)+'-01';else{const [du,au]=pcBornes();const k=Math.round((new Date(au)-new Date(du))/864e5)+1;pcDu=addDays(du,n*k);pcAu=addDays(au,n*k)}pcDraw()}
