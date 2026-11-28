@@ -23,6 +23,10 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:24px;ma
 .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
 .bar i{height:4px;border-radius:3px;background:var(--ln)}
 .bar i.on{background:var(--gold)}
+.hrs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px}
+.hrs span{font-size:11px;color:var(--mu);line-height:1.25}
+.hrs b{display:block;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.hrs span.off b{color:var(--ln)}
 .l3{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln);font-size:13px;color:var(--mu)}
 .plate{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:12px;border:1.5px solid var(--ink);border-radius:5px;padding:2px 6px;color:var(--ink)}
 .msg{padding:30px 10px;text-align:center;color:var(--mu)}
@@ -44,6 +48,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETAPES = [["route", "En route", 1], ["place", "Sur place", 2], ["bord", "À bord", 3], ["fin", "Terminée", 3]];
 const t = new URLSearchParams(location.search).get("t") || "";
+const NOMS = [["route", "En route"], ["place", "Sur place"], ["bord", "À bord"], ["fin", "Terminée"]];
+const heureDe = v => { try { const d = v && v.toDate ? v.toDate() : typeof v === "number" ? new Date(v) : v && v.seconds ? new Date(v.seconds * 1000) : null; return d && !isNaN(d) ? d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; } catch (e) { return ""; } };
 (async () => {
   try {
     if (!/^[A-Za-z0-9_-]{16,}$/.test(t)) throw new Error("lien");
@@ -65,13 +71,14 @@ const t = new URLSearchParams(location.search).get("t") || "";
       const v = g.vehicule || {};
       const ch = g.chauffeur && g.chauffeur.prenom ? g.chauffeur.prenom : "Chauffeur à confirmer";
       const veh = [v.modele, ch].filter(Boolean).join(" · ");
-      const bars = [0, 1, 2, 3].map(k => `<i class="${idx >= 0 && k <= (idx === 3 ? 2 : idx) ? "on" : ""}"></i>`).join("");
+      const bars = [0, 1, 2, 3].map(k => `<i class="${idx >= 0 && k <= idx ? "on" : ""}"></i>`).join("");
       const nomCli = noms[code];
       return `<div class="c">
         <div class="l1"><span class="time">${esc(c.heure || "—")}</span><span class="tag ${cls}">${esc(lab)}</span></div>
         ${nomCli ? `<div class="cli">${esc(nomCli)}</div>` : ""}
         <div class="trj">${esc(String(c.dep || "").split(",")[0])} → ${esc(String(c.arr || "").split(",")[0])}</div>
         <div class="bar">${bars}</div>
+        <div class="hrs">${NOMS.map(([k, n]) => { const h = heureDe((g.etapes || {})[k]) || (k === "fin" ? heureDe((g.etapes || {}).fin_c) : ""); return `<span class="${h ? "" : "off"}">${n}<b>${h || "—"}</b></span>`; }).join("")}</div>
         <div class="l3"><span>${esc(veh)}</span>${v.plaque ? `<span class="plate">${esc(String(v.plaque).toUpperCase())}</span>` : ""}</div>
       </div>`;
     }).join("") || '<div class="msg">Aucune course pour le moment.</div>';
