@@ -701,6 +701,7 @@
             <button type="button" class="rchip" data-v="apayer" aria-pressed="false">💶 À payer</button>
             <button type="button" class="rchip" data-v="toutes" aria-pressed="false">Toutes</button>
             <button type="button" class="rchip" id="btn-dispatch">🚖 Dispatch</button>
+            <button type="button" class="rchip" id="btn-suivi">🎬 Suivi tournage</button>
             <button type="button" class="rchip" id="btn-export">📄 Export PDF</button>
           </div>
           <select id="filter-statut-resa" hidden><option value=""></option></select>
@@ -2754,6 +2755,33 @@ function anonymise(title,location){
     list.forEach(r => { if (!r.lienCourse || vehCache.has(r.lienCourse)) return; vehCache.set(r.lienCourse, null);
       getDoc(doc(db, "trad_g", r.lienCourse)).then(s => { const d = s.exists() ? s.data() : null; if (d && d.vehicule && (d.vehicule.modele || d.vehicule.plaque)) { vehCache.set(r.lienCourse, d.vehicule); renderReservations(); } }).catch(() => {}); });
   }
+  // 🎬 Lien de suivi tournage : une page pour le groupe WhatsApp, avec les courses cochées
+  async function ouvrirSuiviTournage() {
+    const jour = todayStr();
+    const L = reservationsCache.filter(r => r.tournage && r.lienCourse && r.statut !== "annulée" && (r.date || "") >= jour).sort((a, b) => ((a.date || "") + (a.heure || "")).localeCompare((b.date || "") + (b.heure || "")));
+    if (!L.length) { toast("Aucune course tournage avec un lien à suivre", 3500); return; }
+    const ov = document.createElement("div"); ov.className = "modal-overlay"; ov.style.display = "flex";
+    ov.innerHTML = `<div class="modal" style="max-width:420px"><h3>🎬 Lien de suivi tournage</h3><p style="font-size:13px;opacity:.8">Coche les courses à montrer sur le lien.</p>
+      <div id="sv-l">${L.map(r => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-sv="${esc(r.id)}" checked><span>${esc(r.heure || "—")} · ${esc(r.chauffeurNom || "Chauffeur à confirmer")} · ${esc(lieuCourt(r.dep))} → ${esc(lieuCourt(r.arr))}</span></label>`).join("")}</div>
+      <div id="sv-out" style="margin-top:10px"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" id="sv-fermer">Fermer</button><button type="button" id="sv-go">Créer le lien</button></div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("#sv-fermer").onclick = () => ov.remove();
+    ov.querySelector("#sv-go").onclick = async () => {
+      const codes = [...ov.querySelectorAll("[data-sv]:checked")].map(x => reservationsCache.find(r => r.id === x.dataset.sv)).filter(Boolean).map(r => r.lienCourse);
+      if (!codes.length) { toast("Coche au moins une course", 3000); return; }
+      const a = "abcdefghjkmnpqrstuvwxyz23456789", rr = new Uint32Array(20); crypto.getRandomValues(rr);
+      const token = Array.from(rr, x => a[x % a.length]).join("");
+      const exp = Date.now() + 3 * 864e5;
+      try {
+        await setDoc(doc(db, "trad_suivi", token), { codes, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp() });
+        const url = new URL("../suivi-tournage/?t=" + token, location.href).href;
+        ov.querySelector("#sv-out").innerHTML = `<input readonly value="${esc(url)}" style="width:100%;font-size:12px"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="sv-copy">📋 Copier</button><a href="https://wa.me/?text=${encodeURIComponent("🎬 Suivi en direct de vos taxis : " + url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
+        ov.querySelector("#sv-copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast("Lien copié", 2000); };
+      } catch (e) { console.error(e); toast("Lien pas créé, réessaie", 4000); }
+    };
+  }
+  document.getElementById("btn-suivi") && document.getElementById("btn-suivi").addEventListener("click", ouvrirSuiviTournage);
   function renderReservations() {
     chargeVeh(reservationsCache);
     if (document.getElementById("dp-ov")) dpDraw();
