@@ -2246,7 +2246,7 @@ function anonymise(title,location){
       return `<div class="ec ec-muette"><div class="h"><b>${esc(r.heure || "—")}</b><span>${esc(r.nom || "Client")}</span></div>`
         + `<span class="big" style="color:#f0a030;border-color:#f0a030;background:#f0a0301f;white-space:normal">⚠️ Le chauffeur n'a rien signalé</span><div class="tl">⏰ Heure prévue : ${quand}</div>`
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
-        + `<div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : "🚖 aucun chauffeur choisi · "}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}</div>`
+        + `<div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : "🚖 aucun chauffeur choisi · "}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}</div>`
         + (n ? `<a href="tel:+${n}">📞 Appeler le chauffeur</a> <a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent("Bonjour, où en es-tu pour la course de " + (r.heure || "") + " (" + (r.nom || "client") + ") ?")}">💬 WhatsApp chauffeur</a> ` : "")
         + `<a href="#" data-term="${esc(r.id)}">🏁 Course effectuée</a>`
         + `</div>`;
@@ -2273,7 +2273,7 @@ function anonymise(title,location){
         + (x ? `<span class="big" style="color:${x[2]};border-color:${x[2]};background:${x[2]}1f">${x[0]} ${x[1]} · ${hmC(e.etape) || etHm(E[e.etape])}</span>` : "")
         + step
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
-        + `<div class="tl">${e.pris ? "🚖 pris par " + esc(e.pris) + " · " : r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}${r.prix ? " · " + esc(r.prix) + " €" : ""}</div>`
+        + `<div class="tl">${e.pris ? "🚖 pris par " + esc(e.pris) + " · " : r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : ""}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}${r.prix ? " · " + esc(r.prix) + " €" : ""}</div>`
         + (chips.length ? `<div class="ec-live">${chips.join("")}</div>` : "")
         + `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(code)}&d=1">💬 Conversation</a>`
         + ` <a href="#" data-pos="${esc(code)}">📍 Position</a> <a href="#" data-preuve="${esc(code)}">📷 Preuve</a> ${e.etape === "fin" ? "" : `<a href="#" data-fin="${esc(code)}">🏁 Terminer</a>`}</div>`;
@@ -2747,7 +2747,15 @@ function anonymise(title,location){
     else if (i === 4) { marquerVues([id], true); updateDoc(doc(db, "reservations", id), { statut: "terminée" }).catch(() => toast("Pas enregistré, réessaie.", 4000)); }
   }
   document.getElementById("btn-moderne").addEventListener("click", () => { MODERNE = !MODERNE; try { localStorage.setItem("tvp_vue", MODERNE ? "tableau" : "ancienne"); } catch (e) {} renderReservations(); });
+  // Véhicule + plaque saisis par le chauffeur sur son lien (trad_g/{code}.vehicule), lus une seule fois par course
+  const vehCache = new Map();
+  function vehInfo(r) { const v = r.lienCourse && vehCache.get(r.lienCourse); return v ? [v.modele, v.plaque].filter(Boolean).join(" · ") : ""; }
+  function chargeVeh(list) {
+    list.forEach(r => { if (!r.lienCourse || vehCache.has(r.lienCourse)) return; vehCache.set(r.lienCourse, null);
+      getDoc(doc(db, "trad_g", r.lienCourse)).then(s => { const d = s.exists() ? s.data() : null; if (d && d.vehicule && (d.vehicule.modele || d.vehicule.plaque)) { vehCache.set(r.lienCourse, d.vehicule); renderReservations(); } }).catch(() => {}); });
+  }
   function renderReservations() {
+    chargeVeh(reservationsCache);
     if (document.getElementById("dp-ov")) dpDraw();
     renderEnCours(); try { ecSurveiller(); } catch (e) {}
     try {
