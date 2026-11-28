@@ -53,6 +53,7 @@ const t = new URLSearchParams(location.search).get("t") || "";
       const bars = ETAPES.slice(0, 3).map(x => `<i class="${st && ETAPES.findIndex(y => y[0] === e) >= ETAPES.findIndex(y => y[0] === x[0]) ? "on" : ""}"></i>`).join("") + "<i></i>";
       return `<div class="c"><div class="top"><span>${esc(c.heure || "—")} · Course ${i + 1}</span><span class="st ${cls}">${esc(lab)}</span></div>
         <div class="t">${esc(String(c.dep || "").split(",")[0])} → ${esc(String(c.arr || "").split(",")[0])}</div>
+        ${(d.noms && d.noms[codes[i]]) ? `<div class="t">Client : ${esc(d.noms[codes[i]])}</div>` : ""}
         <div class="bar">${bars}</div>
         <div class="up">${esc(ch)}${v.modele ? " · " + esc(v.modele) : ""}${v.plaque ? " · " + esc(String(v.plaque).toUpperCase()) : ""}</div></div>`;
     }).join("") || '<div class="msg">Aucune course pour le moment.</div>';

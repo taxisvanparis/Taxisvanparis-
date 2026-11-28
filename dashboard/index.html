@@ -2770,13 +2770,15 @@ function anonymise(title,location){
     chargerLiensSuivi(ov);
     ov.querySelector("#sv-fermer").onclick = () => ov.remove();
     ov.querySelector("#sv-go").onclick = async () => {
-      const codes = [...ov.querySelectorAll("[data-sv]:checked")].map(x => reservationsCache.find(r => r.id === x.dataset.sv)).filter(Boolean).map(r => r.lienCourse);
-      if (!codes.length) { toast("Coche au moins une course", 3000); return; }
+      const sel = [...ov.querySelectorAll("[data-sv]:checked")].map(x => reservationsCache.find(r => r.id === x.dataset.sv)).filter(Boolean);
+      if (!sel.length) { toast("Coche au moins une course", 3000); return; }
+      const codes = sel.map(r => r.lienCourse);
+      const noms = Object.fromEntries(sel.map(r => [r.lienCourse, String(r.nom || "").slice(0, 80)]));
       const a = "abcdefghjkmnpqrstuvwxyz23456789", rr = new Uint32Array(20); crypto.getRandomValues(rr);
       const token = Array.from(rr, x => a[x % a.length]).join("");
       const exp = Date.now() + 2 * 864e5;
       try {
-        await setDoc(doc(db, "trad_suivi", token), { codes, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp() });
+        await setDoc(doc(db, "trad_suivi", token), { codes, noms, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp() });
         const url = new URL("../suivi-tournage/?t=" + token, location.href).href;
         ov.querySelector("#sv-out").innerHTML = `<input readonly value="${esc(url)}" style="width:100%;font-size:12px"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="sv-copy">📋 Copier</button><a href="https://wa.me/?text=${encodeURIComponent("🎬 Suivi en direct de vos taxis : " + url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
         ov.querySelector("#sv-copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast("Lien copié", 2000); };
