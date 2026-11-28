@@ -24,7 +24,10 @@ h1{font-size:19px;margin:6px 0 2px}.sub{color:var(--mu);font-size:13px;margin-bo
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-const db = getFirestore(initializeApp({ apiKey: "AIzaSyBN8uBFONIt1tDTH9C-NIQKeulFdJ2m26Q", authDomain: "taxis-van-paris-by-abts.firebaseapp.com", projectId: "taxis-van-paris-by-abts" }, "suivi"));
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+const appS = initializeApp({ apiKey: "AIzaSyBN8uBFONIt1tDTH9C-NIQKeulFdJ2m26Q", authDomain: "taxis-van-paris-by-abts.firebaseapp.com", projectId: "taxis-van-paris-by-abts" }, "suivi");
+const db = getFirestore(appS);
+const authS = getAuth(appS);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETAPES = [["route", "En route", 1], ["place", "Sur place", 2], ["bord", "À bord", 3], ["fin", "Terminée", 3]];
@@ -32,6 +35,7 @@ const t = new URLSearchParams(location.search).get("t") || "";
 (async () => {
   try {
     if (!/^[A-Za-z0-9_-]{16,}$/.test(t)) throw new Error("lien");
+    if (!authS.currentUser) await signInAnonymously(authS);
     const s = await getDoc(doc(db, "trad_suivi", t));
     if (!s.exists()) throw new Error("lien");
     const d = s.data();
