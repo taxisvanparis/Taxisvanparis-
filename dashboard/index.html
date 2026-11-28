@@ -1136,6 +1136,18 @@ function anonymise(title,location){
   let currentUid = null;
   let currentUnsubs = [];
   let reservationsCache = [];
+  // Liens chauffeur déjà créés : indique « tournage » à la page Ma course (demande de facture en fin de course)
+  const tgMarques = new Set();
+  function marquerTournageLiens() {
+    let fait = {}; try { fait = JSON.parse(localStorage.getItem("tvp_tg_marques") || "{}"); } catch (e) {}
+    const depuis = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+    reservationsCache.filter(r => r.tournage === true && r.lienCourse && (r.date || "") >= depuis && !fait[r.lienCourse] && !tgMarques.has(r.lienCourse)).slice(0, 40).forEach(r => {
+      tgMarques.add(r.lienCourse);
+      setDoc(doc(db, "trad_g", r.lienCourse), { course: { tournage: true } }, { merge: true })
+        .then(() => { fait[r.lienCourse] = 1; try { localStorage.setItem("tvp_tg_marques", JSON.stringify(fait)); } catch (e) {} })
+        .catch(() => {});
+    });
+  }
   let facturesCache = [];
   let reglagesFacture = {};
   let chauffeursCache = [];
@@ -1384,6 +1396,7 @@ function anonymise(title,location){
       reservationsCache = sortReservations(snap.docs.map(d => normResa({ id: d.id, ...d.data() })));
       suivreNouvelles();
       suivreEtapes();
+      marquerTournageLiens();
       renderReservations();
       renderStatsResa();
       renderShare();
@@ -1952,7 +1965,7 @@ function anonymise(title,location){
     const nom = String(r.nom || "").replace(/^🏨\s*/, "").replace(/\s*\(.*\)\s*$/, "").trim().split(/\s+/).filter(x => !/^(m|mr|mme|mlle|monsieur|madame|mrs|ms|miss)\.?$/i.test(x))[0] || "";
     const data = {
       type: "course",
-      course: { nom: nom.length > 1 ? nom.charAt(0).toUpperCase() + nom.slice(1) : "", date: r.date || "", heure: r.heure || "", dep: r.dep || "", arr: r.arr || "", pax: r.pax || "", bagages: r.bagages || "", vol: volCode(r) || r.vol || "", arrets: arretsDe(r) ? arretsDe(r).map(a => ({ nom: a.nom || "", adr: a.adr })) : [] },
+      course: { nom: nom.length > 1 ? nom.charAt(0).toUpperCase() + nom.slice(1) : "", date: r.date || "", heure: r.heure || "", dep: r.dep || "", arr: r.arr || "", pax: r.pax || "", bagages: r.bagages || "", vol: volCode(r) || r.vol || "", arrets: arretsDe(r) ? arretsDe(r).map(a => ({ nom: a.nom || "", adr: a.adr })) : [], tournage: r.tournage === true },
       chauffeur: { prenom: lien.prenom, tel: lien.tel.replace(/[^\d+]/g, "").replace(/^0/, "+33") },
       vehicule: { modele: lien.modele, plaque: lien.plaque },
       rdv: { texte: lien.rdv, lieu: r.dep || "", point: lien.point, photo: (window.TVP_RDV && (window.TVP_RDV.parId(lien.point) || {}).photo) || "" }, t: serverTimestamp()
@@ -3198,7 +3211,7 @@ function anonymise(title,location){
     const cn = String(r.nom || "").replace(/^🏨\s*/, "").replace(/\s*\(.*\)\s*$/, "").trim().split(/\s+/).filter(x => !/^(m|mr|mme|mlle|monsieur|madame|mrs|ms|miss)\.?$/i.test(x))[0] || "";
     const lien = { prenom: nom, tel: tel || "", modele: "", plaque: "", rdv: "", point: "" };
     const data = { type: "course",
-      course: { nom: cn.length > 1 ? cn.charAt(0).toUpperCase() + cn.slice(1) : "", date: r.date || "", heure: r.heure || "", dep: r.dep || "", arr: r.arr || "", pax: r.pax || "", bagages: r.bagages || "", vol: volCode(r) || r.vol || "", arrets: arretsDe(r) ? arretsDe(r).map(a => ({ nom: a.nom || "", adr: a.adr })) : [] },
+      course: { nom: cn.length > 1 ? cn.charAt(0).toUpperCase() + cn.slice(1) : "", date: r.date || "", heure: r.heure || "", dep: r.dep || "", arr: r.arr || "", pax: r.pax || "", bagages: r.bagages || "", vol: volCode(r) || r.vol || "", arrets: arretsDe(r) ? arretsDe(r).map(a => ({ nom: a.nom || "", adr: a.adr })) : [], tournage: r.tournage === true },
       chauffeur: { prenom: nom, tel: String(tel || "").replace(/[^\d+]/g, "").replace(/^0/, "+33") }, vehicule: { modele: "", plaque: "" },
       rdv: { texte: "", lieu: r.dep || "", point: "", photo: "" }, t: serverTimestamp() };
     const a = "abcdefghjkmnpqrstuvwxyz23456789", rr = new Uint32Array(14); crypto.getRandomValues(rr); const c = Array.from(rr, x => a[x % a.length]).join("");
