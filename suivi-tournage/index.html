@@ -29,6 +29,15 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:24px;ma
 .hrs span.off b{color:var(--ln)}
 .l3{margin-top:8px;padding-top:8px;border-top:1px solid var(--ln);font-size:13px;color:var(--mu)}
 .plate{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:12px;border:1.5px solid var(--ink);border-radius:5px;padding:2px 6px;color:var(--ink)}
+.pos{margin-top:10px}
+.eta{font-size:13px;font-weight:600;color:var(--bl);margin-bottom:8px}
+.bmap{display:block;width:100%;border:0;border-radius:11px;padding:11px;font:inherit;font-weight:700;font-size:14px;background:var(--ink);color:#fff;cursor:pointer}
+.ov{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.ovh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 10px}
+.ovh b{display:block;font-size:16px}.ovh small{color:var(--mu);font-size:13px}
+.ovh button{border:0;border-radius:10px;padding:9px 14px;font:inherit;font-weight:700;background:var(--ink);color:#fff}
+.ove{padding:0 16px 10px;font-weight:700;color:var(--bl)}
+#mapT{flex:1;min-height:300px}
 .msg{padding:30px 10px;text-align:center;color:var(--mu)}
 </style></head>
 <body><div class="wrap">
@@ -39,31 +48,57 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:24px;ma
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
 const appS = initializeApp({ apiKey: "AIzaSyBN8uBFONIt1tDTH9C-NIQKeulFdJ2m26Q", authDomain: "taxis-van-paris-by-abts.firebaseapp.com", projectId: "taxis-van-paris-by-abts" }, "suivi");
 const db = getFirestore(appS);
 const authS = getAuth(appS);
+const MAPS_KEY = "AIzaSyCotWtH67rWpOKRwxTGXtxj-oVcc0vwOVg";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ETAPES = [["route", "En route", 1], ["place", "Sur place", 2], ["bord", "À bord", 3], ["fin", "Terminée", 3]];
 const t = new URLSearchParams(location.search).get("t") || "";
 const NOMS = [["route", "En route"], ["place", "Sur place"], ["bord", "À bord"], ["fin", "Terminée"]];
-const heureDe = v => { try { const d = v && v.toDate ? v.toDate() : typeof v === "number" ? new Date(v) : v && v.seconds ? new Date(v.seconds * 1000) : null; return d && !isNaN(d) ? d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""; } catch (e) { return ""; } };
-(async () => {
+const hm = d => d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const tsMs = v => v && typeof v.toMillis === "function" ? v.toMillis() : v && v.toDate ? v.toDate().getTime() : typeof v === "number" ? v : v && v.seconds ? v.seconds * 1000 : 0;
+const heureDe = v => { const m = tsMs(v); return m ? hm(new Date(m)) : ""; };
+const POS_MAX = 10 * 60000; // position considérée comme active si reçue il y a moins de 10 min
+const posRef = c => doc(db, "trad_g", c, "suivi", "pos");
+const posActive = p => !!(p && typeof p.lat === "number" && typeof p.lng === "number" && (!tsMs(p.t) || Date.now() - tsMs(p.t) < POS_MAX));
+let mapsP = null;
+function chargerMaps() {
+  if (window.google && google.maps) return Promise.resolve();
+  if (mapsP) return mapsP;
+  mapsP = new Promise((ok, ko) => { window.__tvpMaps = ok; const sc = document.createElement("script"); sc.src = "https://maps.googleapis.com/maps/api/js?key=" + MAPS_KEY + "&callback=__tvpMaps&language=fr"; sc.async = true; sc.onerror = ko; document.head.appendChild(sc); });
+  return mapsP;
+}
+// Temps réel jusqu'au lieu de départ, avec la circulation du moment
+function eta(pos, adr) {
+  return chargerMaps().then(() => new Promise(ok => {
+    new google.maps.DirectionsService().route({ origin: { lat: pos.lat, lng: pos.lng }, destination: adr, travelMode: "DRIVING", drivingOptions: { departureTime: new Date() } }, (r, st) => {
+      try { if (st !== "OK") return ok(null); const leg = r.routes[0].legs[0]; ok({ min: Math.max(1, Math.round((leg.duration_in_traffic || leg.duration).value / 60)), path: r.routes[0].overview_path }); } catch (e) { ok(null); }
+    });
+  })).catch(() => null);
+}
+const texteEta = (e, r) => e === "place" ? "📍 Le chauffeur est au lieu de départ" : r ? `🚖 Arrivée au lieu de départ dans ~${r.min} min · vers ${hm(new Date(Date.now() + r.min * 60000))}` : "🚖 Le chauffeur est en route";
+let rows = [], ouvert = null;
+
+async function charger() {
   try {
     if (!/^[A-Za-z0-9_-]{16,}$/.test(t)) throw new Error("lien");
     if (!authS.currentUser) await signInAnonymously(authS);
     const s = await getDoc(doc(db, "trad_suivi", t));
     if (!s.exists()) throw new Error("lien");
     const d = s.data();
-    if (d.exp && d.exp.toMillis && d.exp.toMillis() < Date.now()) { $("maj").textContent = "Ce lien a expiré."; return; }
+    if (d.exp && d.exp.toMillis && d.exp.toMillis() < Date.now()) { $("maj").textContent = "Ce lien a expiré."; $("liste").innerHTML = ""; return; }
     const codes = (d.codes || []).slice(0, 40);
     const noms = d.noms || {};
     const docs = await Promise.all(codes.map(c => getDoc(doc(db, "trad_g", c)).then(x => x.exists() ? x.data() : null).catch(() => null)));
-    const rows = docs.map((g, i) => g ? { g, i, code: codes[i] } : null).filter(Boolean);
-    $("maj").textContent = "Mis à jour : " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) + " · " + rows.length + " course" + (rows.length > 1 ? "s" : "");
-    $("liste").innerHTML = rows.map(({ g, code }) => {
+    rows = docs.map((g, i) => g ? { g, code: codes[i], nom: noms[codes[i]] || "" } : null).filter(Boolean);
+    // position du chauffeur : seulement pendant « En route » / « Sur place »
+    await Promise.all(rows.map(r => (r.g.etape === "route" || r.g.etape === "place") ? getDoc(posRef(r.code)).then(x => { r.pos = x.exists() ? x.data() : null; }).catch(() => {}) : null));
+    $("maj").textContent = "Mis à jour : " + hm(new Date()) + " · " + rows.length + " course" + (rows.length > 1 ? "s" : "");
+    $("liste").innerHTML = rows.map(({ g, code, nom, pos }) => {
       const c = g.course || {}, e = g.etape || "";
       const idx = ETAPES.findIndex(x => x[0] === e);
       const st = idx >= 0 ? ETAPES[idx] : null;
@@ -72,19 +107,61 @@ const heureDe = v => { try { const d = v && v.toDate ? v.toDate() : typeof v ===
       const ch = g.chauffeur && g.chauffeur.prenom ? g.chauffeur.prenom : "Chauffeur à confirmer";
       const veh = [v.modele, ch].filter(Boolean).join(" · ");
       const bars = [0, 1, 2, 3].map(k => `<i class="${idx >= 0 && k <= idx ? "on" : ""}"></i>`).join("");
-      const nomCli = noms[code];
+      const carte = (e === "route" || e === "place") && posActive(pos);
       return `<div class="c">
         <div class="l1"><span class="time">${esc(c.heure || "—")}</span><span class="tag ${cls}">${esc(lab)}</span></div>
-        ${nomCli ? `<div class="cli">${esc(nomCli)}</div>` : ""}
+        ${nom ? `<div class="cli">${esc(nom)}</div>` : ""}
         <div class="trj">${esc(String(c.dep || "").split(",")[0])} → ${esc(String(c.arr || "").split(",")[0])}</div>
         <div class="bar">${bars}</div>
         <div class="hrs">${NOMS.map(([k, n]) => { const h = heureDe((g.etapes || {})[k]) || (k === "fin" ? heureDe((g.etapes || {}).fin_c) : ""); return `<span class="${h ? "" : "off"}">${n}<b>${h || "—"}</b></span>`; }).join("")}</div>
+        ${carte ? `<div class="pos"><div class="eta" data-eta="${esc(code)}">${esc(texteEta(e, null))}</div><button type="button" class="bmap" data-carte="${esc(code)}">🗺️ Voir le chauffeur sur la carte</button></div>` : ""}
         <div class="l3"><span>${esc(veh)}</span>${v.plaque ? `<span class="plate">${esc(String(v.plaque).toUpperCase())}</span>` : ""}</div>
       </div>`;
     }).join("") || '<div class="msg">Aucune course pour le moment.</div>';
+    // estimation pour les chauffeurs en route qui partagent leur position
+    rows.filter(r => r.g.etape === "route" && posActive(r.pos)).forEach(r => {
+      const adr = (r.g.rdv && r.g.rdv.lieu) || (r.g.course || {}).dep || "";
+      if (!adr) return;
+      eta(r.pos, adr).then(res => { const el = document.querySelector(`[data-eta="${CSS.escape(r.code)}"]`); if (el) el.textContent = texteEta("route", res); });
+    });
   } catch (err) {
     $("maj").textContent = "Lien invalide ou non disponible.";
   }
-})();
+}
+
+// Carte en plein écran, position en direct
+function ouvrirCarte(code) {
+  const r = rows.find(x => x.code === code); if (!r) return;
+  const c = r.g.course || {}, adr = (r.g.rdv && r.g.rdv.lieu) || c.dep || "";
+  const ov = document.createElement("div"); ov.className = "ov";
+  ov.innerHTML = `<div class="ovh"><span><b>${esc(c.heure || "")} · ${esc(r.nom || "Course")}</b><small>${esc((r.g.chauffeur && r.g.chauffeur.prenom) || "Chauffeur")} → ${esc(String(adr).split(",")[0])}</small></span><button type="button">Fermer</button></div><div class="ove" id="ovEta"></div><div id="mapT"></div>`;
+  document.body.appendChild(ov);
+  let unsub = null, carte = null, van = null, rdv = null, trace = null, etaT = 0;
+  const fermer = () => { if (unsub) unsub(); ov.remove(); ouvert = null; };
+  ov.querySelector("button").onclick = fermer; ouvert = fermer;
+  chargerMaps().then(() => {
+    const g = google.maps;
+    unsub = onSnapshot(posRef(code), s => {
+      const p = s.exists() ? s.data() : null;
+      if (!posActive(p)) { $("ovEta").textContent = "📡 Le chauffeur ne partage plus sa position"; return; }
+      const pos = { lat: p.lat, lng: p.lng };
+      if (!carte) {
+        carte = new g.Map($("mapT"), { center: pos, zoom: 14, disableDefaultUI: true, zoomControl: true, clickableIcons: false });
+        van = new g.Marker({ map: carte, position: pos, zIndex: 2, title: "Chauffeur", icon: { path: g.SymbolPath.CIRCLE, scale: 10, fillColor: "#17150f", fillOpacity: 1, strokeColor: "#b8914a", strokeWeight: 4 } });
+        if (adr) new g.Geocoder().geocode({ address: adr }, (res, st) => { if (st === "OK" && res[0]) { rdv = new g.Marker({ map: carte, position: res[0].geometry.location, zIndex: 1, title: "Lieu de départ", icon: { path: g.SymbolPath.CIRCLE, scale: 8, fillColor: "#ffffff", fillOpacity: 1, strokeColor: "#2c5aa0", strokeWeight: 4 } }); const b = new g.LatLngBounds(); b.extend(pos); b.extend(res[0].geometry.location); carte.fitBounds(b, 60); } });
+      } else van.setPosition(pos);
+      const e = r.g.etape;
+      if (e === "route" && adr && Date.now() - etaT > 60000) {
+        etaT = Date.now();
+        eta(p, adr).then(res => { $("ovEta").textContent = texteEta("route", res); if (res && res.path) { if (!trace) trace = new g.Polyline({ map: carte, strokeColor: "#b8914a", strokeWeight: 5, strokeOpacity: .9 }); trace.setPath(res.path); } });
+      } else if (e !== "route") $("ovEta").textContent = texteEta(e, null);
+    }, () => { $("ovEta").textContent = "Position indisponible"; });
+  }).catch(() => { $("ovEta").textContent = "Carte indisponible pour le moment"; });
+}
+$("liste").addEventListener("click", e => { const b = e.target.closest("[data-carte]"); if (b) ouvrirCarte(b.dataset.carte); });
+
+charger();
+setInterval(() => { if (!ouvert && !document.hidden) charger(); }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !ouvert) charger(); });
 </script>
 </body></html>
