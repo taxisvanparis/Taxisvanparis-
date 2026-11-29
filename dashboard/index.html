@@ -2228,10 +2228,15 @@ function anonymise(title,location){
       if (etapesSubs[c]) return;
       etapesSubs[c] = onSnapshot(doc(db, "trad_g", c), s => {
         const d = s.data() || {}, v = JSON.stringify([d.etape || "", Object.keys(d.etapes || {}).sort(), etTs((d.etapes || {})[d.etape])]);
-        const avant = etapesCache[c] && etapesCache[c].v;
+        const avant = etapesCache[c] && etapesCache[c].v, ancienPris = etapesCache[c] ? etapesCache[c].pris : null;
         const pris = d.chauffeur && d.chauffeur.par === "chauffeur" ? String(d.chauffeur.prenom || "") + (d.vehicule && d.vehicule.plaque ? " · " + d.vehicule.plaque : "") : "";
         const vuC = etTs(d.vu_client), ouvert = !!(vuC || d.langue), vuCh = etTs(d.vu_chauffeur) || (pris || d.etape ? 1 : 0);
         etapesCache[c] = { v: v + pris + (ouvert ? "o" + vuC : "") + "h" + vuCh, etape: d.etape || "", etapes: d.etapes || {}, pris, ouvert, vuC, vuCh, chInfo: d.chauffeur && d.chauffeur.par === "chauffeur" ? { prenom: d.chauffeur.prenom || "", modele: (d.vehicule || {}).modele || "", plaque: (d.vehicule || {}).plaque || "" } : null };
+        if (ancienPris !== null && pris && pris !== ancienPris) {
+          const r = reservationsCache.find(x => x.lienCourse === c), ci = etapesCache[c].chInfo || {};
+          if (d.vehicule) vehCache.set(c, d.vehicule);
+          toast(`🚖 ${ci.prenom || "Le chauffeur"} a ${ancienPris ? "modifié" : "rempli"} sa course${r ? " de " + (r.heure || "") + " (" + String(r.nom || "").replace(/^🏨\s*/, "").split(" ")[0] + ")" : ""} : ${[ci.modele, ci.plaque].filter(Boolean).join(" · ") || "nom seulement"}`, 7000);
+        }
         if (avant !== etapesCache[c].v) { renderReservations(); try { ecSurveiller(); } catch (e) {} }
       }, () => {});
     });
@@ -2830,16 +2835,19 @@ function anonymise(title,location){
     };
   }
   // 🚖 Chauffeur attribué (Dispatch, Choisir le chauffeur…) : son prénom passe sur le lien « Ma course »
-  // et donc sur le suivi tournage, sans attendre qu'il ouvre son lien. Une seule fois par changement.
+  // et donc sur le suivi tournage, tant que le chauffeur n'a pas rempli lui-même « Qui fait la course ? ».
   function syncChauffeurLiens() {
     let fait = {}; try { fait = JSON.parse(localStorage.getItem("tvp_ch_liens") || "{}"); } catch (e) {}
     const jour = todayStr();
     reservationsCache.filter(r => r.lienCourse && r.chauffeurNom && r.statut !== "annulée" && (r.date || "") >= jour && fait[r.lienCourse] !== r.chauffeurNom).slice(0, 30).forEach(r => {
       const nom = r.chauffeurNom, ch = chauffeurDe(r), tel = ch && ch.tel ? String(ch.tel).replace(/[^\d+]/g, "").replace(/^0/, "+33") : "";
-      fait[r.lienCourse] = nom;
-      setDoc(doc(db, "trad_g", r.lienCourse), { chauffeur: tel ? { prenom: nom, tel } : { prenom: nom } }, { merge: true })
-        .then(() => { try { localStorage.setItem("tvp_ch_liens", JSON.stringify(fait)); } catch (e) {} })
-        .catch(() => { delete fait[r.lienCourse]; });
+      const c = r.lienCourse, garder = () => { try { localStorage.setItem("tvp_ch_liens", JSON.stringify(fait)); } catch (e) {} };
+      fait[c] = nom;
+      getDoc(doc(db, "trad_g", c)).then(s => {
+        const d = s.exists() ? s.data() : null;
+        if (!d || (d.chauffeur && d.chauffeur.par === "chauffeur")) { garder(); return; } // le chauffeur a déjà rempli lui-même
+        return setDoc(doc(db, "trad_g", c), { chauffeur: tel ? { prenom: nom, tel } : { prenom: nom } }, { merge: true }).then(garder);
+      }).catch(() => { delete fait[c]; });
     });
   }
   // ➕ Liens de suivi « auto » : les nouvelles courses tournage y sont ajoutées tant que le lien est actif
