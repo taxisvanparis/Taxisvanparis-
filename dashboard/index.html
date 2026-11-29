@@ -1397,6 +1397,7 @@ function anonymise(title,location){
       suivreNouvelles();
       suivreEtapes();
       marquerTournageLiens();
+      syncChauffeurLiens();
       syncSuiviAuto();
       renderReservations();
       renderStatsResa();
@@ -1991,6 +1992,7 @@ function anonymise(title,location){
       rdv: { texte: lien.rdv, lieu: r.dep || "", point: lien.point, photo: (window.TVP_RDV && (window.TVP_RDV.parId(lien.point) || {}).photo) || "" }, t: serverTimestamp()
     };
     const btn = document.getElementById("mc-save"); btn.disabled = true;
+    if (mcCode) moiModif[mcCode] = Date.now();
     try {
       let c = mcCode;
       if (!c) {
@@ -2227,10 +2229,15 @@ function anonymise(title,location){
       if (etapesSubs[c]) return;
       etapesSubs[c] = onSnapshot(doc(db, "trad_g", c), s => {
         const d = s.data() || {}, v = JSON.stringify([d.etape || "", Object.keys(d.etapes || {}).sort(), etTs((d.etapes || {})[d.etape])]);
-        const avant = etapesCache[c] && etapesCache[c].v;
+        const avant = etapesCache[c] && etapesCache[c].v, ancienPris = etapesCache[c] ? etapesCache[c].pris : null;
         const pris = d.chauffeur && d.chauffeur.par === "chauffeur" ? String(d.chauffeur.prenom || "") + (d.vehicule && d.vehicule.plaque ? " · " + d.vehicule.plaque : "") : "";
         const vuC = etTs(d.vu_client), ouvert = !!(vuC || d.langue), vuCh = etTs(d.vu_chauffeur) || (pris || d.etape ? 1 : 0);
         etapesCache[c] = { v: v + pris + (ouvert ? "o" + vuC : "") + "h" + vuCh, etape: d.etape || "", etapes: d.etapes || {}, pris, ouvert, vuC, vuCh, chInfo: d.chauffeur && d.chauffeur.par === "chauffeur" ? { prenom: d.chauffeur.prenom || "", modele: (d.vehicule || {}).modele || "", plaque: (d.vehicule || {}).plaque || "" } : null };
+        if (ancienPris !== null && pris && pris !== ancienPris && Date.now() - (moiModif[c] || 0) > 15000) {
+          const r = reservationsCache.find(x => x.lienCourse === c), ci = etapesCache[c].chInfo || {};
+          if (d.vehicule) vehCache.set(c, d.vehicule);
+          toast(`🚖 ${ci.prenom || "Le chauffeur"} a ${ancienPris ? "modifié" : "rempli"} sa course${r ? " de " + (r.heure || "") + " (" + String(r.nom || "").replace(/^🏨\s*/, "").split(" ")[0] + ")" : ""} : ${[ci.modele, ci.plaque].filter(Boolean).join(" · ") || "nom seulement"}`, 7000);
+        }
         if (avant !== etapesCache[c].v) { renderReservations(); try { ecSurveiller(); } catch (e) {} }
       }, () => {});
     });
@@ -2827,6 +2834,29 @@ function anonymise(title,location){
         chargerLiensSuivi(ov);
       } catch (e) { console.error(e); toast("Lien pas créé, réessaie", 4000); }
     };
+  }
+  // 🚖 Chauffeur attribué (Dispatch, Choisir le chauffeur…) : son prénom passe sur le lien « Ma course »
+  // et donc sur le suivi tournage, tant que le chauffeur n'a pas rempli lui-même « Qui fait la course ? ».
+  const moiModif = {}; // code → heure de ma dernière modification (pas de message « le chauffeur a modifié » pour mes propres changements)
+  function syncChauffeurLiens() {
+    let fait = {}; try { fait = JSON.parse(localStorage.getItem("tvp_ch_liens") || "{}"); } catch (e) {}
+    const jour = todayStr();
+    reservationsCache.filter(r => r.lienCourse && r.chauffeurNom && r.statut !== "annulée" && (r.date || "") >= jour && fait[r.lienCourse] !== r.chauffeurNom).slice(0, 30).forEach(r => {
+      const nom = r.chauffeurNom, ch = chauffeurDe(r), tel = ch && ch.tel ? String(ch.tel).replace(/[^\d+]/g, "").replace(/^0/, "+33") : "";
+      const c = r.lienCourse, premier = fait[c] === undefined, garder = () => { try { localStorage.setItem("tvp_ch_liens", JSON.stringify(fait)); } catch (e) {} };
+      fait[c] = nom;
+      getDoc(doc(db, "trad_g", c)).then(s => {
+        const d = s.exists() ? s.data() : null;
+        if (!d) { garder(); return; }
+        // première fois : on garde ce que le chauffeur a déjà rempli lui-même
+        if (premier && d.chauffeur && d.chauffeur.par === "chauffeur") { garder(); return; }
+        const chauffeur = Object.assign({ prenom: nom }, tel ? { tel } : {});
+        // changement de chauffeur : le nouveau repart de zéro (véhicule et plaque de l'ancien effacés)
+        const maj = premier ? { chauffeur } : { chauffeur: Object.assign(chauffeur, { par: "" }), vehicule: { modele: "", plaque: "" } };
+        moiModif[c] = Date.now();
+        return setDoc(doc(db, "trad_g", c), maj, { merge: true }).then(() => { if (!premier) vehCache.delete(c); garder(); });
+      }).catch(() => { delete fait[c]; });
+    });
   }
   // ➕ Liens de suivi « auto » : les nouvelles courses tournage y sont ajoutées tant que le lien est actif
   let svSyncT = 0, svSyncEnCours = false;
