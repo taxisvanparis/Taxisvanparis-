@@ -1099,7 +1099,7 @@ function anonymise(title,location){
   } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
   import {
     getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
-    onSnapshot, query, where, orderBy, getDoc, getDocs, setDoc, serverTimestamp, limit, Timestamp
+    onSnapshot, query, where, orderBy, getDoc, getDocs, setDoc, serverTimestamp, limit, Timestamp, arrayUnion
   } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
   // ============================================================
@@ -1397,6 +1397,7 @@ function anonymise(title,location){
       suivreNouvelles();
       suivreEtapes();
       marquerTournageLiens();
+      syncSuiviAuto();
       renderReservations();
       renderStatsResa();
       renderShare();
@@ -2790,12 +2791,13 @@ function anonymise(title,location){
   // 🎬 Lien de suivi tournage : une page pour le groupe WhatsApp, avec les courses cochées
   async function ouvrirSuiviTournage() {
     const jour = todayStr();
-    const L = reservationsCache.filter(r => r.tournage && r.lienCourse && r.statut !== "annulée" && (r.date || "") >= jour).sort((a, b) => ((a.date || "") + (a.heure || "")).localeCompare((b.date || "") + (b.heure || "")));
-    if (!L.length) { toast("Aucune course tournage avec un lien à suivre", 3500); return; }
+    const L = reservationsCache.filter(r => r.tournage && r.statut !== "annulée" && (r.date || "") >= jour).sort((a, b) => ((a.date || "") + (a.heure || "")).localeCompare((b.date || "") + (b.heure || "")));
+    if (!L.length) { toast("Aucune course tournage à venir", 3500); return; }
     const ov = document.createElement("div"); ov.className = "modal-overlay"; ov.style.display = "flex";
     ov.innerHTML = `<div class="modal" style="max-width:420px"><h3>🎬 Lien de suivi tournage</h3><p style="font-size:13px;opacity:.8">Coche les courses à montrer sur le lien.</p>
       <div id="sv-actifs" style="margin-bottom:10px"></div>
       <div id="sv-l">${L.map(r => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-sv="${esc(r.id)}" checked><span>${esc(r.heure || "—")} · ${esc(r.chauffeurNom || "Chauffeur à confirmer")} · ${esc(lieuCourt(r.dep))} → ${esc(lieuCourt(r.arr))}</span></label>`).join("")}</div>
+      <label style="display:flex;gap:8px;align-items:center;padding:10px 0 0;font-weight:600"><input type="checkbox" id="sv-auto" checked><span>➕ Ajouter automatiquement les nouvelles courses tournage<small style="display:block;font-weight:400;opacity:.75">pendant toute la durée du lien (48 h)</small></span></label>
       <div id="sv-out" style="margin-top:10px"></div>
       <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end"><button type="button" id="sv-fermer">Fermer</button><button type="button" id="sv-go">Créer le lien</button></div></div>`;
     document.body.appendChild(ov);
@@ -2804,18 +2806,53 @@ function anonymise(title,location){
     ov.querySelector("#sv-go").onclick = async () => {
       const sel = [...ov.querySelectorAll("[data-sv]:checked")].map(x => reservationsCache.find(r => r.id === x.dataset.sv)).filter(Boolean);
       if (!sel.length) { toast("Coche au moins une course", 3000); return; }
-      const codes = sel.map(r => r.lienCourse);
-      const noms = Object.fromEntries(sel.map(r => [r.lienCourse, String(r.nom || "").slice(0, 80)]));
+      const auto = ov.querySelector("#sv-auto").checked;
+      const exclus = [...ov.querySelectorAll("[data-sv]:not(:checked)")].map(x => x.dataset.sv);
+      const go = ov.querySelector("#sv-go"); go.disabled = true; go.textContent = "⏳ Création…";
+      // une course sans lien « Ma course » : on le crée (chauffeur à confirmer si pas encore choisi)
+      for (const r of sel) if (!r.lienCourse) { const ch = chauffeurDe(r); try { await dpCreerLien(r, r.chauffeurNom || (ch && ch.nom) || "", ch ? ch.tel || "" : ""); } catch (e) { console.error(e); } }
+      go.disabled = false; go.textContent = "Créer le lien";
+      const prets = sel.filter(r => r.lienCourse);
+      if (!prets.length) { toast("Lien pas créé, réessaie", 4000); return; }
+      const codes = prets.map(r => r.lienCourse);
+      const noms = Object.fromEntries(prets.map(r => [r.lienCourse, String(r.nom || "").slice(0, 80)]));
       const a = "abcdefghjkmnpqrstuvwxyz23456789", rr = new Uint32Array(20); crypto.getRandomValues(rr);
       const token = Array.from(rr, x => a[x % a.length]).join("");
       const exp = Date.now() + 2 * 864e5;
       try {
-        await setDoc(doc(db, "trad_suivi", token), { codes, noms, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp() });
+        await setDoc(doc(db, "trad_suivi", token), { codes, noms, owner: auth.currentUser.uid, exp: Timestamp.fromMillis(exp), t: serverTimestamp(), auto, du: jour, exclus: exclus.slice(0, 100) });
         const url = new URL("../suivi-tournage/?t=" + token, location.href).href;
         ov.querySelector("#sv-out").innerHTML = `<input readonly value="${esc(url)}" style="width:100%;font-size:12px"><div style="display:flex;gap:8px;margin-top:8px"><button type="button" id="sv-copy">📋 Copier</button><a href="https://wa.me/?text=${encodeURIComponent("🎬 Suivi en direct de vos taxis : " + url)}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
         ov.querySelector("#sv-copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(url); toast("Lien copié", 2000); };
+        chargerLiensSuivi(ov);
       } catch (e) { console.error(e); toast("Lien pas créé, réessaie", 4000); }
     };
+  }
+  // ➕ Liens de suivi « auto » : les nouvelles courses tournage y sont ajoutées tant que le lien est actif
+  let svSyncT = 0, svSyncEnCours = false;
+  async function syncSuiviAuto() {
+    if (svSyncEnCours || Date.now() - svSyncT < 30000 || !auth.currentUser) return;
+    svSyncEnCours = true; svSyncT = Date.now();
+    try {
+      const snap = await getDocs(query(collection(db, "trad_suivi"), where("owner", "==", auth.currentUser.uid)));
+      const now = Date.now();
+      const liens = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.auto && x.exp && x.exp.toMillis() > now);
+      let crees = 0;
+      for (const l of liens) {
+        const fin = new Date(l.exp.toMillis()).toISOString().slice(0, 10), deja = new Set(l.codes || []), excl = new Set(l.exclus || []);
+        const nouv = reservationsCache.filter(r => r.tournage && r.statut !== "annulée" && !excl.has(r.id) && (r.date || "") >= (l.du || "") && (r.date || "") <= fin && !(r.lienCourse && deja.has(r.lienCourse)));
+        const ajout = [];
+        for (const r of nouv) {
+          if (!r.lienCourse) { if (crees >= 10) continue; const ch = chauffeurDe(r); try { await dpCreerLien(r, r.chauffeurNom || (ch && ch.nom) || "", ch ? ch.tel || "" : ""); crees++; } catch (e) { continue; } }
+          if (r.lienCourse && !deja.has(r.lienCourse)) ajout.push(r);
+        }
+        if (!ajout.length || deja.size + ajout.length > 40) continue;
+        const maj = { codes: arrayUnion(...ajout.map(r => r.lienCourse)) };
+        ajout.forEach(r => { maj["noms." + r.lienCourse] = String(r.nom || "").slice(0, 80); });
+        await updateDoc(doc(db, "trad_suivi", l.id), maj).catch(e => console.warn("suivi auto", e));
+      }
+    } catch (e) { console.warn("suivi auto", e); }
+    svSyncEnCours = false;
   }
   // Liste des liens de suivi actifs, avec annulation
   async function chargerLiensSuivi(ov) {
@@ -2824,7 +2861,7 @@ function anonymise(title,location){
       const snap = await getDocs(query(collection(db, "trad_suivi"), where("owner", "==", auth.currentUser.uid)));
       const now = Date.now();
       const actifs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.exp && x.exp.toMillis() > now);
-      box.innerHTML = actifs.length ? '<p style="font-size:13px;margin:0 0 6px">Liens actifs</p>' + actifs.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0"><span>${(x.codes || []).length} course(s) · expire le ${esc(new Date(x.exp.toMillis()).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><button type="button" data-svdel="${esc(x.id)}">Annuler</button></div>`).join("") : "";
+      box.innerHTML = actifs.length ? '<p style="font-size:13px;margin:0 0 6px">Liens actifs</p>' + actifs.map(x => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:4px 0"><span>${(x.codes || []).length} course(s)${x.auto ? " · ➕ auto" : ""} · expire le ${esc(new Date(x.exp.toMillis()).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }))}</span><button type="button" data-svdel="${esc(x.id)}">Annuler</button></div>`).join("") : "";
       box.querySelectorAll("[data-svdel]").forEach(btn => btn.onclick = async () => {
         if (!confirm("Annuler ce lien ? Il ne marchera plus.")) return;
         try { await deleteDoc(doc(db, "trad_suivi", btn.dataset.svdel)); toast("Lien annulé", 2500); chargerLiensSuivi(ov); }
