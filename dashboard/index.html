@@ -1795,11 +1795,17 @@ function anonymise(title,location){
       <label>Ou directement à un chauffeur${ch ? " — " + escH(ch.nom || "") : " (tu choisis le contact)"}</label>
       <a id="cc-wa" class="imm-send cc-go" style="background:#25d366;color:#08240f" target="_blank" rel="noopener">💬 WhatsApp au chauffeur</a>
       <a id="cc-sms" class="imm-send cc-go env-alt">✉️ SMS au chauffeur</a>
+      <p class="sub" id="cc-info" style="margin:8px 0 0;font-size:12px"></p>
     </div>`;
     document.body.appendChild(ov);
+    // Envoi direct au chauffeur : son lien de suivi est mis dans le même message (sauf « Lien de suivi : Non »)
+    const avecLien = !(ch && ch.suivi === false);
+    let urlCh = r.lienCourse ? mcUrl(r.lienCourse) + "&d=1" : "";
+    const info = () => { const el = document.getElementById("cc-info"); if (el) el.textContent = !avecLien ? "Ce chauffeur est réglé sans lien de suivi." : urlCh ? "🔗 Le message au chauffeur contient déjà son lien de suivi." : ""; };
     const maj = () => {
       document.getElementById("cc-grp").href = waLink(shareMessage(Object.assign({}, base, { prixCh: document.getElementById("cc-prix").value.trim() })));
-      const m = messageChauffeur(r);
+      const m0 = messageChauffeur(r), m = avecLien && urlCh && !m0.includes(urlCh) ? m0 + "\n\nMerci d'ouvrir ce lien et de faire le suivi :\n" + urlCh : m0;
+      info();
       document.getElementById("cc-wa").href = "https://wa.me/" + n + "?text=" + encodeURIComponent(m);
       document.getElementById("cc-sms").href = "sms:" + (ch && n ? "+" + n : "") + (ios ? "&" : "?") + "body=" + encodeURIComponent(m);
     };
@@ -1813,6 +1819,14 @@ function anonymise(title,location){
       setTimeout(() => ov.remove(), 400);
     }));
     maj();
+    if (avecLien && !r.lienCourse) {
+      const btns = ["cc-wa", "cc-sms"].map(i => document.getElementById(i)), txt = btns.map(b => b.textContent);
+      btns.forEach(b => { b.style.opacity = ".5"; b.style.pointerEvents = "none"; b.textContent = "⏳ Préparation du lien…"; });
+      const fin = () => { btns.forEach((b, i) => { b.style.opacity = ""; b.style.pointerEvents = ""; b.textContent = txt[i]; }); maj(); };
+      dpCreerLien(r, ch ? ch.nom || "" : "", ch ? ch.tel || "" : "")
+        .then(c => { urlCh = mcUrl(c) + "&d=1"; fin(); })
+        .catch(e => { console.error(e); fin(); toast("Lien non créé : le message part sans lien", 4000); });
+    }
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest && ev.target.closest("[data-dispatch]"); if (!b) return;
