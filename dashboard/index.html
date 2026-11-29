@@ -1397,6 +1397,7 @@ function anonymise(title,location){
       suivreNouvelles();
       suivreEtapes();
       marquerTournageLiens();
+      syncChauffeurLiens();
       syncSuiviAuto();
       renderReservations();
       renderStatsResa();
@@ -2827,6 +2828,19 @@ function anonymise(title,location){
         chargerLiensSuivi(ov);
       } catch (e) { console.error(e); toast("Lien pas créé, réessaie", 4000); }
     };
+  }
+  // 🚖 Chauffeur attribué (Dispatch, Choisir le chauffeur…) : son prénom passe sur le lien « Ma course »
+  // et donc sur le suivi tournage, sans attendre qu'il ouvre son lien. Une seule fois par changement.
+  function syncChauffeurLiens() {
+    let fait = {}; try { fait = JSON.parse(localStorage.getItem("tvp_ch_liens") || "{}"); } catch (e) {}
+    const jour = todayStr();
+    reservationsCache.filter(r => r.lienCourse && r.chauffeurNom && r.statut !== "annulée" && (r.date || "") >= jour && fait[r.lienCourse] !== r.chauffeurNom).slice(0, 30).forEach(r => {
+      const nom = r.chauffeurNom, ch = chauffeurDe(r), tel = ch && ch.tel ? String(ch.tel).replace(/[^\d+]/g, "").replace(/^0/, "+33") : "";
+      fait[r.lienCourse] = nom;
+      setDoc(doc(db, "trad_g", r.lienCourse), { chauffeur: tel ? { prenom: nom, tel } : { prenom: nom } }, { merge: true })
+        .then(() => { try { localStorage.setItem("tvp_ch_liens", JSON.stringify(fait)); } catch (e) {} })
+        .catch(() => { delete fait[r.lienCourse]; });
+    });
   }
   // ➕ Liens de suivi « auto » : les nouvelles courses tournage y sont ajoutées tant que le lien est actif
   let svSyncT = 0, svSyncEnCours = false;
