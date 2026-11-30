@@ -531,7 +531,7 @@ async function envoyerPos(p,force){
   dernierEnvoi=now;dernierPt=pt;
   autoSurPlace(pt);
   posClient={...pt,t:Date.now()};try{majCarte()}catch(e){}
-  try{await setDoc(posRef(),{...pt,t:serverTimestamp()});$('gpsS').textContent='📡 Position partagée avec le client · '+hm(now)+' (±'+pt.acc+' m)'}
+  try{await setDoc(posRef(),{...pt,t:serverTimestamp()});$('gpsS').textContent='📡 Position partagée · '+hm(now)+' (±'+pt.acc+' m)'}
   catch(e){$('gpsS').textContent=e&&e.code==='permission-denied'?'📡 Partage bloqué : règle Firebase à ajouter':'📡 Pas de connexion, nouvel essai…'}
 }
 setInterval(()=>{if(CHAUF&&watchId!==null&&Date.now()-dernierEnvoi>45000)navigator.geolocation.getCurrentPosition(p=>envoyerPos(p,true),()=>{},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})},15000);
@@ -648,6 +648,18 @@ async function envoyerFacture(e){
   catch(err){toast(err&&err.code==='permission-denied'?'Envoi bloqué : règle Firebase à ajouter':'Facture non envoyée, réessayez')}
 }
 $('fFac').onchange=envoyerFacture;$('fFacG').onchange=envoyerFacture;
+/* --- Chauffeur : pas de chat ni d'appel client tant que le client n'a pas ouvert son lien (suivi seulement) --- */
+function contactClient(){
+  if(!CHAUF)return;
+  const ouvert=!!(info&&(info.vu_client||info.langue)), sec=document.querySelector('section.card.chat');
+  if(!sec)return;
+  $('bAppel').style.display=ouvert?'':'none';$('msgs').style.display=ouvert?'':'none';$('chatHint').style.display=ouvert?'':'none';
+  let h=$('pasCli');
+  if(!h){h=document.createElement('p');h.id='pasCli';h.className='hint';h.textContent='🔒 Le client n\'a pas encore ouvert son lien de suivi : pour le joindre, passez par Taxis Van Paris.';sec.insertBefore(h,$('msgs'))}
+  h.style.display=ouvert?'none':'';
+  if(!$('app').hidden)$('dock').hidden=!ouvert;
+}
+{const rC=rendre;rendre=function(){rC();try{contactClient()}catch(e){}}}
 /* --- Chauffeur : écran toujours allumé pendant la mission --- */
 if(CHAUF){let wl=null;const garder=async()=>{try{if(etapeCour()==='fin'){if(wl&&!wl.released){wl.release();wl=null}return}if('wakeLock' in navigator&&document.visibilityState==='visible'&&(!wl||wl.released))wl=await navigator.wakeLock.request('screen')}catch(e){}};
   {const r9=rendre;rendre=function(){r9();garder();finChauffeur();try{factureChauffeur()}catch(e){}}}
