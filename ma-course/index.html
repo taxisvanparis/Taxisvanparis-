@@ -54,6 +54,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .origt{margin-top:6px;font-size:14px;color:var(--mut);white-space:pre-line}
 .chat .hint{color:var(--mut);font-size:14.5px;line-height:1.45;margin:-4px 0 12px}
 .msgs{display:flex;flex-direction:column;gap:9px}
+.tvpf{display:flex;gap:8px;margin-top:12px}.tvpf input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:999px;padding:11px 15px}.tvpf input:focus{outline:none;border-color:var(--gold)}.tvpf button{flex:none;width:46px;height:46px;border-radius:50%;border:0;font-size:18px;background:linear-gradient(180deg,#e2c477,var(--gold) 45%,var(--gold2));color:#1a1408;font-weight:900}
 .bub{max-width:86%;padding:10px 13px 7px;border-radius:18px 18px 18px 6px;background:#201c17;border:1px solid var(--line);line-height:1.38;word-wrap:break-word;font-size:16.5px;animation:in .25s ease both}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .bub.me{align-self:flex-end;border-radius:18px 18px 6px 18px;background:linear-gradient(160deg,rgba(212,178,94,.24),rgba(212,178,94,.1));border-color:rgba(212,178,94,.35)}
@@ -193,6 +194,12 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
     <div class="meet" id="meet"></div>
     <button class="orig" id="bOrig" hidden></button><div class="origt" id="origT" hidden></div>
     <div class="acts" id="mapActs" style="grid-template-columns:1fr"><a class="b" id="bMap" target="_blank" rel="noopener">🗺️ <span id="tMap"></span></a></div>
+  </section>
+
+  <section class="card" id="cTvp" hidden><h2>📩 Taxis Van Paris</h2>
+    <p class="hint" style="color:var(--mut);font-size:14px;margin:-4px 0 12px">Vos échanges avec Taxis Van Paris. Le client ne les voit pas.</p>
+    <div class="msgs" id="tvpL"></div>
+    <form class="tvpf" id="tvpF"><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Écrire à Taxis Van Paris"><button aria-label="Envoyer">➤</button></form>
   </section>
 
   <section class="card chat"><h2 id="tChat"></h2>
@@ -653,6 +660,18 @@ async function envoyerFacture(e){
 }
 $('fFac').onchange=envoyerFacture;$('fFacG').onchange=envoyerFacture;
 /* --- Chauffeur : pas de chat ni d'appel client tant que le client n'a pas ouvert son lien (suivi seulement) --- */
+/* --- Chauffeur ↔ Taxis Van Paris : messages privés (trad_g/{code}/tvp), sans numéro de téléphone --- */
+function ecouterTvp(){
+  $('cTvp').hidden=false;let prem=true,n=0;
+  onSnapshot(query(collection(db,'trad_g',code,'tvp'),orderBy('t','asc'),limit(100)),s=>{
+    const L=s.docs.map(d=>d.data());
+    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'<div class="empty">Aucun message. Vous pouvez écrire à Taxis Van Paris ici.</div>';
+    if(!prem&&L.length>n&&L[L.length-1].de!=='chauffeur'){try{navigator.vibrate&&navigator.vibrate([160,80,160])}catch(e){}toast('📩 Nouveau message de Taxis Van Paris');$('cTvp').scrollIntoView({behavior:'smooth',block:'center'})}
+    prem=false;n=L.length;
+  },()=>{});
+  $('tvpF').onsubmit=async e=>{e.preventDefault();const i=$('tvpI'),t=i.value.trim();if(!t)return;i.value='';
+    try{await addDoc(collection(db,'trad_g',code,'tvp'),{de:'chauffeur',texte:t,t:serverTimestamp()})}catch(err){i.value=t;toast('Message non envoyé, réessayez')}};
+}
 function contactClient(){
   if(!CHAUF)return;
   const ouvert=!!(info&&(info.vu_client||info.langue)), sec=document.querySelector('section.card.chat');
@@ -786,6 +805,7 @@ else{
       if(!CHAUF&&!window.__ouvMarque){window.__ouvMarque=1;setDoc(doc(db,'trad_g',code),{vu_client:serverTimestamp()},{merge:true}).catch(()=>{})} // le tableau de bord voit que le client a ouvert son lien
     },()=>finir());
     ecouterAppels();
+    if(CHAUF&&!VUE)ecouterTvp();
     let premier=true;
     onSnapshot(query(collection(db,'trad_g',code,'msgs'),orderBy('t','desc'),limit(80)),s=>{
       const n=msgs.length;msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();dessiner();
