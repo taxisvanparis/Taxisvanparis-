@@ -54,7 +54,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .origt{margin-top:6px;font-size:14px;color:var(--mut);white-space:pre-line}
 .chat .hint{color:var(--mut);font-size:14.5px;line-height:1.45;margin:-4px 0 12px}
 .msgs{display:flex;flex-direction:column;gap:9px}
-.tvpf{display:flex;gap:8px;margin-top:12px}#tvpBox{margin:4px 0 14px}.tvpf input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:999px;padding:11px 15px}.tvpf input:focus{outline:none;border-color:var(--gold)}.tvpf button{flex:none;width:46px;height:46px;border-radius:50%;border:0;font-size:18px;background:linear-gradient(180deg,#e2c477,var(--gold) 45%,var(--gold2));color:#1a1408;font-weight:900}
+.tvpf{display:flex;gap:8px;margin-top:12px}#tvpBox{margin:4px 0 14px;padding:12px;border:1px solid rgba(212,178,94,.45);border-radius:16px;background:rgba(212,178,94,.07)}.tvph{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin:0 0 10px}#tvpBox .tvpf{margin-top:10px}.tvpf input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:999px;padding:11px 15px}.tvpf input:focus{outline:none;border-color:var(--gold)}.tvpf button{flex:none;width:46px;height:46px;border-radius:50%;border:0;font-size:18px;background:linear-gradient(180deg,#e2c477,var(--gold) 45%,var(--gold2));color:#1a1408;font-weight:900}
 .bub{max-width:86%;padding:10px 13px 7px;border-radius:18px 18px 18px 6px;background:#201c17;border:1px solid var(--line);line-height:1.38;word-wrap:break-word;font-size:16.5px;animation:in .25s ease both}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .bub.me{align-self:flex-end;border-radius:18px 18px 6px 18px;background:linear-gradient(160deg,rgba(212,178,94,.24),rgba(212,178,94,.1));border-color:rgba(212,178,94,.35)}
@@ -201,7 +201,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
     <button type="button" class="callb" id="bAppel">📞 <span id="tAppel"></span></button>
     <div class="telcli" id="telCli" hidden></div>
     <p class="hint" id="chatHint"></p>
-    <div id="tvpBox" hidden><div class="msgs" id="tvpL"></div><form class="tvpf" id="tvpF" hidden><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Votre message"><button aria-label="Envoyer">➤</button></form></div>
+    <div id="tvpBox" hidden><div class="tvph">🏢 Taxis Van Paris</div><div class="msgs" id="tvpL"></div><form class="tvpf" id="tvpF" hidden><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Votre message"><button aria-label="Envoyer">➤</button></form></div>
     <div class="msgs" id="msgs"></div>
   </section>
 </main>
@@ -661,7 +661,7 @@ function ecouterTvp(){
   let prem=true,n=0;
   onSnapshot(query(collection(db,'trad_g',code,'tvp'),orderBy('t','asc'),limit(100)),s=>{
     const L=s.docs.map(d=>d.data());
-    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'';
+    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}">${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'';
     if(L.length){$('tvpBox').hidden=false;$('tvpF').hidden=false}
     if(!prem&&L.length>n&&L[L.length-1].de!=='chauffeur'){try{navigator.vibrate&&navigator.vibrate([160,80,160])}catch(e){}toast('📩 Nouveau message de Taxis Van Paris');$('tvpBox').scrollIntoView({behavior:'smooth',block:'center'})}
     prem=false;n=L.length;
