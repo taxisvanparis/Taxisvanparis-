@@ -69,6 +69,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .qui{display:grid;gap:8px}.qui input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px;padding:0 12px}
 .navg{display:grid;gap:10px}.navi{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:15px;font-weight:650}.navi small{display:block;color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.navi .b{min-height:42px;padding:0 12px;font-size:14px}
 .acts2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}.acts2 .b{min-height:46px;font-size:14px;padding:0 6px;background:transparent}.acts2 .b.r{border-color:rgba(239,75,79,.6);color:#ff8a8d}
+.vue #bPhoto,.vue #bProb,.vue #bIci,.vue #cQui,.vue #facCh,.vue #gpsBar{display:none!important}.vue #etapes{pointer-events:none}.vue #cNav .acts2{grid-template-columns:1fr}
 .pcj .b{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;padding:0 4px;gap:5px}
 .gps{margin:10px 0 0;font-size:13px;color:var(--mut)}.att{margin-top:10px;font-weight:800;color:var(--gold)}
 #carte{height:240px;border-radius:14px;overflow:hidden;background:#0d0c0a;border:1px solid var(--line)}.eta2{margin:0 0 10px;font-size:18px;font-weight:800}
@@ -274,7 +275,8 @@ function langueAuto(){
 }
 const code=(new URLSearchParams(location.search).get('c')||'').replace(/[^a-z0-9]/g,'').slice(0,30);
 const CHAUF=new URLSearchParams(location.search).get('d')==='1';
-const VUE=CHAUF&&new URLSearchParams(location.search).get('v')==='1'; // ouvert depuis le tableau de bord (« Conversation ») : jamais de position envoyée, ce n'est pas le chauffeur
+const VUE=CHAUF&&new URLSearchParams(location.search).get('v')==='1';if(VUE)document.documentElement.classList.add('vue'); // boutons réservés au chauffeur masqués (CSS .vue)
+ // ouvert depuis le tableau de bord (« Conversation ») : jamais de position envoyée, ce n'est pas le chauffeur
  // lien du chauffeur : chat en français, numéro du client jamais affiché
 let L=CHAUF?'fr':(LG(ls.get('tvp_mc_lang'))?ls.get('tvp_mc_lang'):langueAuto());
 let info=null,msgs=[],pend=[],tradInfo={},tradEnCours='';
