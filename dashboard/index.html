@@ -3313,7 +3313,12 @@ function anonymise(title,location){
     try { if (c && c.id) { await updateDoc(doc(db, "chauffeurs", c.id), { tel }); c.tel = tel; } else { const ref = await addDoc(collection(db, "chauffeurs"), { nom, tel, vehicule: "", statut: "disponible", uid: null, suivi: true }); chauffeursCache.push({ id: ref.id, nom, tel }); } toast("📞 Numéro de " + nom + " enregistré"); }
     catch (e) { toast("Numéro pas enregistré, réessaie", 4000); }
   }
-  const dpCourses = () => reservationsCache.filter(r => r.statut !== "annulée" && r.statut !== "terminée" && (r.date || "") >= todayStr() && (!dpJour || r.date === dpJour))
+  // Chauffeur de la course : celui choisi, sinon celui qui l'a prise par son lien de suivi
+  const dpNomEff = r => String(r.chauffeurNom || "").trim() || (r.lienCourse && etapesCache[r.lienCourse] && etapesCache[r.lienCourse].chInfo ? String(etapesCache[r.lienCourse].chInfo.prenom || "").trim() : "");
+  // Plus dans le dispatch : terminée sur le lien (🏁) ou heure passée depuis plus de 2 h (elle reste dans le tableau de bord et dans Dépenses)
+  const dpFinie = r => { const e = r.lienCourse && etapesCache[r.lienCourse]; if (e && e.etape === "fin") return true;
+    if (r.date !== todayStr()) return false; const m = dpMin(r), n = new Date(); return m != null && n.getHours() * 60 + n.getMinutes() - m > 120; };
+  const dpCourses = () => reservationsCache.filter(r => r.statut !== "annulée" && r.statut !== "terminée" && (r.date || "") >= todayStr() && (!dpJour || r.date === dpJour) && !dpFinie(r))
     .sort((a, b) => ((a.date || "") + (a.heure || "")).localeCompare((b.date || "") + (b.heure || "")));
   // Noms des chauffeurs déjà utilisés (les plus fréquents des 60 derniers jours d'abord)
   function dpChauffeurs() {
@@ -3376,9 +3381,9 @@ function anonymise(title,location){
   }
   function dpDraw() {
     const ov = document.getElementById("dp-ov"); if (!ov) return;
-    const L = dpCourses(), A = L.filter(r => !r.chauffeurNom), B = L.filter(r => r.chauffeurNom);
+    const L = dpCourses(), A = L.filter(r => !dpNomEff(r)), B = L.filter(r => dpNomEff(r));
     const jours = [...new Set(reservationsCache.filter(r => r.statut !== "annulée" && r.statut !== "terminée" && (r.date || "") >= todayStr()).map(r => r.date))].sort();
-    ov.querySelector(".dp-jours").innerHTML = `<button type="button" data-dpj=""${dpJour ? "" : ' class="on"'}>Tout</button>` + jours.map(d => { const k = reservationsCache.filter(r => r.date === d && !r.chauffeurNom && r.statut !== "annulée" && r.statut !== "terminée").length; return `<button type="button" data-dpj="${d}"${dpJour === d ? ' class="on"' : ""}>${esc(dpJ(d))}${k ? ` <i>${k}</i>` : " ✓"}</button>`; }).join("");
+    ov.querySelector(".dp-jours").innerHTML = `<button type="button" data-dpj=""${dpJour ? "" : ' class="on"'}>Tout</button>` + jours.map(d => { const k = reservationsCache.filter(r => r.date === d && !dpNomEff(r) && r.statut !== "annulée" && r.statut !== "terminée" && !dpFinie(r)).length; return `<button type="button" data-dpj="${d}"${dpJour === d ? ' class="on"' : ""}>${esc(dpJ(d))}${k ? ` <i>${k}</i>` : " ✓"}</button>`; }).join("");
     ov.querySelector(".dp-prog").innerHTML = L.length ? `<span><i style="width:${Math.round(B.length / L.length * 100)}%"></i></span><b>${B.length} / ${L.length}</b>` : "";
     ov.querySelector('[data-dptab="a"]').innerHTML = `⏳ À attribuer <i>${A.length}</i>`; ov.querySelector('[data-dptab="b"]').innerHTML = `✓ Attribuées <i>${B.length}</i>`;
     ov.querySelectorAll("[data-dptab]").forEach(b => b.classList.toggle("on", b.dataset.dptab === dpTab)); ov.querySelector(".dp-cols").dataset.tab = dpTab;
@@ -3387,7 +3392,7 @@ function anonymise(title,location){
       ? (nonEnv.length ? (() => { const sel = nonEnv.filter(r => !dpGrpOff.has(r.id)).length; return `<div class="dp-send"><div class="dp-step">① Choisis les courses à envoyer au groupe</div>${nonEnv.map(r => `<label class="dp-opt"><input type="checkbox" data-dpgrpsel="${esc(r.id)}"${dpGrpOff.has(r.id) ? "" : " checked"}><span>${esc(r.heure || "—")} · ${dpNom(r)}<small>${dpTr(r).replace(/<\/?small>/g, " · ").replace(/<[^>]+>/g, "")}</small></span></label>`).join("")}<div class="dp-sr"><input id="dp-prix" inputmode="decimal" placeholder="💶 Même prix pour toutes (facultatif)"><button type="button" data-dpgrp${sel ? "" : " disabled"}>📤 Envoyer ${sel} course${sel > 1 ? "s" : ""} au groupe</button></div></div>`; })() : "")
         + `<div class="dp-step">② Quand un chauffeur répond, touche « Qui l'a prise ? »</div>` + A.map(r => dpCarte(r, true)).join("")
       : `<p class="dp-vide">✓ Toutes les courses ont un chauffeur 👍</p>`;
-    const g = new Map(); B.forEach(r => { const n = r.chauffeurNom; if (!g.has(n)) g.set(n, []); g.get(n).push(r); });
+    const g = new Map(); B.forEach(r => { const n = dpNomEff(r); if (!g.has(n)) g.set(n, []); g.get(n).push(r); });
     ov.querySelector(".dp-b .dp-l").innerHTML = B.length ? [...g.entries()].sort((x, y) => x[0].localeCompare(y[0], "fr")).map(([n, rs]) => { const c = dpCh(n), tel = c && c.tel ? String(c.tel) : "", np = reservationsCache.filter(r => r.chauffeurNom === n && r.statut !== "annulée" && !(r.paye && Number(r.paye.montant) > 0) && (r.date || "") <= (dpJour || "9999")).length;
       return `<div class="dp-g"><div class="dp-gh"><span>🚖 ${esc(n)} <i>${rs.length}</i></span><button type="button" class="dp-wa" data-dpwa="${esc(n)}">💬 Lui confirmer</button></div>
       <div class="dp-gt">${tel ? `<a href="tel:${esc(tel.replace(/[^\d+]/g, ""))}">📞 ${esc(tel)}</a><button type="button" data-dptel="${esc(n)}">✏️</button>` : `<button type="button" class="dp-addtel" data-dptel="${esc(n)}">📞 + numéro</button>`}<button type="button" class="dp-payer" data-dppay="${esc(n)}">💶 Payer${np ? " (" + np + ")" : ""}</button></div>${rs.map(r => dpCarte(r, false)).join("")}</div>`; }).join("") : `<p class="dp-vide">Les courses attribuées viendront ici, rangées par chauffeur.</p>`;
