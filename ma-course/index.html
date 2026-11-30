@@ -196,10 +196,10 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
     <div class="acts" id="mapActs" style="grid-template-columns:1fr"><a class="b" id="bMap" target="_blank" rel="noopener">🗺️ <span id="tMap"></span></a></div>
   </section>
 
-  <section class="card" id="cTvp" hidden><h2>📩 Taxis Van Paris</h2>
-    <p class="hint" style="color:var(--mut);font-size:14px;margin:-4px 0 12px">Vos échanges avec Taxis Van Paris. Le client ne les voit pas.</p>
+  <section class="card" id="cTvp" hidden><h2>📩 Messagerie Taxis Van Paris</h2>
+    <p class="hint" style="color:var(--mut);font-size:14px;margin:-4px 0 12px">Échanges privés avec notre service de réservation.</p>
     <div class="msgs" id="tvpL"></div>
-    <form class="tvpf" id="tvpF"><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Écrire à Taxis Van Paris"><button aria-label="Envoyer">➤</button></form>
+    <form class="tvpf" id="tvpF"><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Votre message"><button aria-label="Envoyer">➤</button></form>
   </section>
 
   <section class="card chat"><h2 id="tChat"></h2>
@@ -665,7 +665,7 @@ function ecouterTvp(){
   $('cTvp').hidden=false;let prem=true,n=0;
   onSnapshot(query(collection(db,'trad_g',code,'tvp'),orderBy('t','asc'),limit(100)),s=>{
     const L=s.docs.map(d=>d.data());
-    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'<div class="empty">Aucun message. Vous pouvez écrire à Taxis Van Paris ici.</div>';
+    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'<div class="empty">Aucun message pour le moment.</div>';
     if(!prem&&L.length>n&&L[L.length-1].de!=='chauffeur'){try{navigator.vibrate&&navigator.vibrate([160,80,160])}catch(e){}toast('📩 Nouveau message de Taxis Van Paris');$('cTvp').scrollIntoView({behavior:'smooth',block:'center'})}
     prem=false;n=L.length;
   },()=>{});
