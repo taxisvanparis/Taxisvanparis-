@@ -2318,7 +2318,7 @@ function anonymise(title,location){
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
         + `<div class="tl">${e.pris ? "🚖 pris par " + esc(e.pris) + " · " : r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : ""}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}${r.prix ? " · " + esc(r.prix) + " €" : ""}</div>`
         + (chips.length ? `<div class="ec-live">${chips.join("")}</div>` : "")
-        + `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(code)}&d=1">💬 Conversation</a>`
+        + `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(code)}&d=1&v=1">💬 Conversation</a>`
         + ` <a href="#" data-pos="${esc(code)}">📍 Position</a> <a href="#" data-preuve="${esc(code)}">📷 Preuve</a> ${btnTelCh(r)}${e.etape === "fin" ? "" : `<a href="#" data-fin="${esc(code)}">🏁 Terminer</a>`}</div>`;
     }).join("");
     ecCarte(rows);
