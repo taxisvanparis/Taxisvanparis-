@@ -531,7 +531,7 @@ async function envoyerPos(p,force){
   dernierEnvoi=now;dernierPt=pt;
   autoSurPlace(pt);
   posClient={...pt,t:Date.now()};try{majCarte()}catch(e){}
-  try{await setDoc(posRef(),{...pt,t:serverTimestamp()});$('gpsS').textContent='📡 Position partagée avec le client · '+hm(now)+' (±'+pt.acc+' m)'}
+  try{await setDoc(posRef(),{...pt,t:serverTimestamp()});$('gpsS').textContent='📡 Position partagée · '+hm(now)+' (±'+pt.acc+' m)'}
   catch(e){$('gpsS').textContent=e&&e.code==='permission-denied'?'📡 Partage bloqué : règle Firebase à ajouter':'📡 Pas de connexion, nouvel essai…'}
 }
 setInterval(()=>{if(CHAUF&&watchId!==null&&Date.now()-dernierEnvoi>45000)navigator.geolocation.getCurrentPosition(p=>envoyerPos(p,true),()=>{},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})},15000);
