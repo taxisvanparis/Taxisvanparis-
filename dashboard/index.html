@@ -461,6 +461,7 @@
 .wa-direct{display:inline-block;background:#25D366;color:#fff!important;font-weight:700;text-decoration:none;padding:3px 10px;border-radius:12px;font-size:.82rem}
 
   /* ⚡ Course immédiate */
+  .tvp-l{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto;margin:4px 0 12px}.tvp-b{max-width:85%;padding:8px 12px 6px;border-radius:16px 16px 16px 5px;border:1px solid var(--border);font-size:15px;line-height:1.4;word-wrap:break-word}.tvp-b.me{align-self:flex-end;border-radius:16px 16px 5px 16px;background:color-mix(in srgb,var(--gold) 16%,transparent);border-color:color-mix(in srgb,var(--gold) 45%,transparent)}.tvp-b small{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}.tvp-b small.h{text-align:right;margin:3px 0 0}.tvp-vide{color:var(--muted);font-size:14px;text-align:center;margin:10px 0}.tvp-f{display:flex;gap:8px}.tvp-f input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 14px;border-radius:999px;border:1px solid var(--border);background:transparent;color:inherit}.tvp-f button{border:0;border-radius:999px;padding:0 18px;font-weight:800;background:var(--gold);color:#1a1408}
   #imm-ov{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center}
   #imm-box{background:var(--card,#14120e);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:94vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
   #imm-box h3{margin:0 0 4px;font-size:20px}#imm-box .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
@@ -2261,6 +2262,50 @@ function anonymise(title,location){
     if ("client_ici" in e.etapes && e.etape !== "bord" && e.etape !== "fin") h += `<span class="eta" style="color:#46c37b;border-color:#46c37b;background:#46c37b1f">👤 Client au RDV${etHm(e.etapes.client_ici) ? " · " + etHm(e.etapes.client_ici) : ""}</span>`;
     return h;
   }
+  // 📩 Discussion Taxis Van Paris ↔ chauffeur, sans numéro (messages dans trad_g/<code>/tvp, affichés sur la page du chauffeur)
+  const tvpMsgs = {}, tvpSubs = {}; let tvpOuvert = null;
+  const tvpVu = c => { try { return +(localStorage.getItem("tvp_vu_" + c) || 0); } catch (e) { return 0; } };
+  const tvpMarquer = c => { try { localStorage.setItem("tvp_vu_" + c, String(Date.now())); } catch (e) {} };
+  const tvpNom = (c, r) => (etapesCache[c] && etapesCache[c].pris) || (r && r.chauffeurNom) || "Le chauffeur"; // nom tapé par le chauffeur sur son lien, sinon celui choisi
+  const tvpT = m => m.t && m.t.toMillis ? m.t.toMillis() : Date.now();
+  const tvpNonLu = c => (tvpMsgs[c] || []).some(m => m.de === "chauffeur" && tvpT(m) > tvpVu(c));
+  function tvpSuivre(codes) {
+    codes.forEach(c => { if (!c || tvpSubs[c]) return; let premier = true;
+      tvpSubs[c] = onSnapshot(query(collection(db, "trad_g", c, "tvp"), orderBy("t", "asc"), limit(100)), s => {
+        const avant = (tvpMsgs[c] || []).length; tvpMsgs[c] = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        const der = tvpMsgs[c][tvpMsgs[c].length - 1];
+        if (!premier && tvpMsgs[c].length > avant && der && der.de === "chauffeur") {
+          if (tvpOuvert === c) tvpMarquer(c);
+          else { const r = reservationsCache.find(x => x.lienCourse === c); toast("📩 " + tvpNom(c, r) + " vous a répondu" + (r ? " · " + (r.heure || "") + " " + String(r.nom || "").replace(/^🏨\s*/, "") : ""), 6000); }
+        }
+        premier = false; if (tvpOuvert === c) tvpDessiner(c); ecRerender();
+      }, () => {}); });
+  }
+  function tvpDessiner(c) {
+    const l = document.getElementById("tvp-l"); if (!l) return;
+    const L = tvpMsgs[c] || [];
+    l.innerHTML = L.length ? L.map(m => { const moi = m.de !== "chauffeur";
+      return `<div class="tvp-b${moi ? " me" : ""}"><small>${moi ? "Vous" : "🚖 " + esc(tvpNom(c, reservationsCache.find(x => x.lienCourse === c)))}</small>${esc(m.texte || "")}<small class="h">${m.t && m.t.toMillis ? new Date(m.t.toMillis()).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "…"}</small></div>`; }).join("")
+      : `<p class="tvp-vide">Aucun message. Le chauffeur verra le vôtre sur sa page de suivi, signé « Taxis Van Paris ».</p>`;
+    l.scrollTop = l.scrollHeight;
+  }
+  function ouvrirTvp(c) {
+    const r = reservationsCache.find(x => x.lienCourse === c); if (!c) return;
+    tvpOuvert = c; tvpMarquer(c); tvpSuivre([c]);
+    const ov = document.createElement("div"); ov.id = "imm-ov";
+    ov.innerHTML = `<div id="imm-box" role="dialog" aria-label="Discussion avec le chauffeur"><button id="imm-x" type="button" aria-label="Fermer">✕</button>
+      <h3>📩 ${esc(tvpNom(c, r))}</h3><p class="sub">${r ? esc((r.heure || "") + " · " + String(r.nom || "Client").replace(/^🏨\s*/, "") + " · " + String(r.dep || "?").split(",")[0] + " → " + String(r.arr || "?").split(",")[0]) : ""}<br>Il lit et répond depuis sa page de suivi (elle doit être ouverte).</p>
+      <div id="tvp-l" class="tvp-l"></div><form id="tvp-f" class="tvp-f"><input id="tvp-i" maxlength="600" autocomplete="off" enterkeyhint="send" placeholder="Votre message au chauffeur"><button type="submit">Envoyer</button></form></div>`;
+    document.body.appendChild(ov);
+    const fermer = () => { ov.remove(); tvpOuvert = null; ecRerender(); };
+    document.getElementById("imm-x").onclick = fermer; ov.onclick = e => { if (e.target === ov) fermer(); };
+    tvpDessiner(c);
+    document.getElementById("tvp-f").onsubmit = async e => { e.preventDefault(); const i = document.getElementById("tvp-i"), texte = i.value.trim(); if (!texte) return;
+      i.value = ""; try { await addDoc(collection(db, "trad_g", c, "tvp"), { de: "tvp", texte, t: serverTimestamp() }); tvpMarquer(c); }
+      catch (err) { i.value = texte; toast(err && err.code === "permission-denied" ? "Message bloqué : règle Firebase à ajouter" : "Pas envoyé, réessayez", 5000); } };
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-tvp]"); if (!b) return; ev.preventDefault(); ouvrirTvp(b.dataset.tvp); });
+  const btnTvp = r => r.lienCourse ? `<a href="#" data-tvp="${esc(r.lienCourse)}">📩 Écrire au chauffeur${tvpNonLu(r.lienCourse) ? " 🔴" : ""}</a> ` : "";
   // Bouton « Montrer / Masquer le n° client » pour le chauffeur (même action que dans la fiche de la course)
   const btnTelCh = r => r.lienCourse && r.tel && r.chauffeurNom ? `<a href="#" data-telch="${esc(r.id)}">${r.telChauffeur ? "🔒 Masquer le n° client au chauffeur" : "🔓 Montrer le n° client au chauffeur"}</a> ` : "";
   function renderEnCours() {
@@ -2282,7 +2327,7 @@ function anonymise(title,location){
     ["nb-encours"].forEach(id => { const el = document.getElementById(id); if (el) { el.textContent = actives; el.classList.toggle("on", actives > 0); } });
     if (!box) return;
     if (!rows.length && !muettes.length) { box.innerHTML = `<div class="rempty">Aucune course en cours.<br><small>Une course apparaît ici dès que le chauffeur touche « En route » sur sa page « Ma course », ou dès que son heure arrive.</small></div>`; return; }
-    ecSuivre(rows);
+    ecSuivre(rows); try { tvpSuivre(rows.concat(muettes).map(r => r.lienCourse)); } catch (e) {}
     const htmlMuettes = muettes.map(r => {
       const ch = chauffeurDe(r), n = ch ? waNumClient(ch.tel) : "", tp = ecHeure(r), m = Math.round((Date.now() - tp) / 60000);
       const quand = m < 0 ? "dans " + (-m) + " min" : m < 1 ? "maintenant" : "il y a " + dureeTxt(m);
@@ -2291,7 +2336,7 @@ function anonymise(title,location){
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
         + `<div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : "🚖 aucun chauffeur choisi · "}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}</div>`
         + (n ? `<a href="tel:+${n}">📞 Appeler le chauffeur</a> <a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent("Bonjour, où en es-tu pour la course de " + (r.heure || "") + " (" + (r.nom || "client") + ") ?")}">💬 WhatsApp chauffeur</a> ` : "")
-        + btnTelCh(r) + `<a href="#" data-term="${esc(r.id)}">🏁 Course effectuée</a>`
+        + btnTvp(r) + btnTelCh(r) + `<a href="#" data-term="${esc(r.id)}">🏁 Course effectuée</a>`
         + `</div>`;
     }).join("");
     box.innerHTML = htmlMuettes + rows.map(r => {
@@ -2318,7 +2363,7 @@ function anonymise(title,location){
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
         + `<div class="tl">${e.pris ? "🚖 pris par " + esc(e.pris) + " · " : r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : ""}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}${r.prix ? " · " + esc(r.prix) + " €" : ""}</div>`
         + (chips.length ? `<div class="ec-live">${chips.join("")}</div>` : "")
-        + `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(code)}&d=1&v=1">💬 Conversation</a>`
+        + `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(code)}&d=1&v=1">💬 Conversation</a> ` + btnTvp(r)
         + ` <a href="#" data-pos="${esc(code)}">📍 Position</a> <a href="#" data-preuve="${esc(code)}">📷 Preuve</a> ${btnTelCh(r)}${e.etape === "fin" ? "" : `<a href="#" data-fin="${esc(code)}">🏁 Terminer</a>`}</div>`;
     }).join("");
     ecCarte(rows);
@@ -2452,7 +2497,7 @@ function anonymise(title,location){
         + `<a target="_blank" rel="noopener" data-cli="${esc(r.id)}" href="${rl.wa}">💬 Relancer le client</a> ` + (rl.sms ? `<a data-cli="${esc(r.id)}" href="${rl.sms}">✉️ SMS</a> ` : "") + (r.tel ? `<a href="tel:${esc(r.tel)}">📞 Appeler</a>` : "") + `</div>`; }).join("") + rows.map(r => { const m = Math.round((ecHeure(r) - now) / 60000), ch = chauffeurDe(r), nc = ch ? waNumClient(ch.tel) : "";
       return `<div class="ec alerte"><div class="h"><b>${esc(r.heure || "—")}</b><span>${esc(r.nom || "Client")}</span></div><div class="ec-live"><span class="ec-chip bad">⚠️ ${m >= 0 ? "Course dans " + m + " min" : "Heure passée de " + (-m) + " min"} · chauffeur pas encore « En route »</span></div><div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div><div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) : "Aucun chauffeur assigné"}</div>`
         + (nc ? `<a target="_blank" rel="noopener" href="https://wa.me/${nc}?text=${encodeURIComponent("Bonjour " + (ch.nom || "") + ", tu es en route pour la course de " + (r.heure || "") + " (" + (r.nom || "client") + ") ? Pense à toucher « En route » sur ton lien 🙏")}">💬 Relancer ${esc(ch.nom || "le chauffeur")}</a> ` : "")
-        + (ch && ch.tel ? `<a href="tel:${esc(ch.tel)}">📞 Appeler</a> ` : "") + btnTelCh(r) + `</div>`; }).join("");
+        + (ch && ch.tel ? `<a href="tel:${esc(ch.tel)}">📞 Appeler</a> ` : "") + btnTvp(r) + btnTelCh(r) + `</div>`; }).join("");
   }
   setInterval(() => { try { renderEnCours(); ecSurveiller(); } catch (e) {} }, 30000);
   // Courses en cours : position en direct et preuve d'arrivée (photo datée + GPS) envoyées par la page chauffeur
