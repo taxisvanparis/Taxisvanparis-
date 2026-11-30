@@ -678,7 +678,10 @@ function contactClient(){
   if(!sec)return;
   $('bAppel').style.display=ouvert?'':'none';$('msgs').style.display=ouvert?'':'none';$('chatHint').style.display=ouvert?'':'none';
   let h=$('pasCli');
-  if(!h){h=document.createElement('p');h.id='pasCli';h.className='hint';h.textContent='🔒 Le client n\'a pas encore ouvert son lien de suivi : pour le joindre, passez par Taxis Van Paris.';sec.insertBefore(h,$('msgs'))}
+  if(!h){h=document.createElement('div');h.id='pasCli';
+    const c=(info&&info.course)||{},wa='https://wa.me/33667402005?text='+encodeURIComponent('Bonjour Taxis Van Paris, je suis le chauffeur de la course de '+(c.heure||'')+(c.nom?' ('+c.nom+')':'')+'. ');
+    h.innerHTML=`<p class="hint">🔒 Le client n'a pas encore ouvert son lien de suivi : pour le joindre, passez par Taxis Van Paris.</p><div class="acts2" style="grid-template-columns:1fr 1fr;margin:0 0 6px"><a class="b" href="tel:+33667402005">📞 Appeler</a><a class="b" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
+    sec.insertBefore(h,$('msgs'))}
   h.style.display=(ouvert||String(info.telClient||'').trim())?'none':''; // numéro donné par Taxis Van Paris : le chauffeur peut joindre le client directement
   if(!$('app').hidden)$('dock').hidden=!ouvert;
 }
