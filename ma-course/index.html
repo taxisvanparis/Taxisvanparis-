@@ -275,6 +275,9 @@ function langueAuto(){
 }
 const code=(new URLSearchParams(location.search).get('c')||'').replace(/[^a-z0-9]/g,'').slice(0,30);
 const CHAUF=new URLSearchParams(location.search).get('d')==='1';
+const GARES=[[/gare\s*de\s*lyon/i,'paris-gare-lyon','Gare de Lyon'],[/gare\s*du\s*nord/i,'paris-gare-du-nord','Gare du Nord'],[/montparnasse/i,'paris-montparnasse','Montparnasse'],[/gare\s*de\s*l['’ ]?\s*est\b/i,'paris-est','Gare de l’Est'],[/s(ain)?t[-\s]?lazare/i,'paris-saint-lazare','Saint-Lazare'],[/austerlitz/i,'paris-austerlitz','Austerlitz'],[/gare\s*(de\s*)?(paris[-\s]*)?bercy|bercy[^,]*gare/i,'paris-bercy-bourgogne-pays-auvergne','Bercy']];
+const gareDe=a=>{const s=String(a||'');const g=GARES.find(x=>x[0].test(s));return g?{slug:g[1],nom:g[2],url:'https://www.garesetconnexions.sncf/fr/gares-services/'+g[1]}:null};
+const trainNum=t=>{const m=String(t||'').match(/\b(TGV(?:\s*INOUI)?|INOUI|OUIGO|Intercit[eé]s|IC|TER|Eurostar|Thalys|ICE|Frecciarossa|Lyria|train)\s*(?:n[°o.]?\s*|:\s*)?(\d{3,5})\b/i);if(!m)return '';const w=m[1].replace(/\s+/g,' ');return (/^(tgv( inoui)?|inoui|ouigo|ter|ic|ice)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase())+' '+m[2]};
 const VUE=CHAUF&&new URLSearchParams(location.search).get('v')==='1';if(VUE)document.documentElement.classList.add('vue'); // boutons réservés au chauffeur masqués (CSS .vue)
  // ouvert depuis le tableau de bord (« Conversation ») : jamais de position envoyée, ce n'est pas le chauffeur
  // lien du chauffeur : chat en français, numéro du client jamais affiché
@@ -326,7 +329,9 @@ function rendre(){
   $('hello').textContent=prenom?t('hello').replace('{n}',prenom):t('hello0');$('helloS').textContent=t('helloS');
   $('when').textContent=fmtDate(c.date,c.heure);
   $('route').innerHTML=`<i><span class="dot"></span></i><div><small>${esc(t('from'))}</small>${esc(c.dep||'—')}</div><i><span class="ln"></span></i><div></div>${(Array.isArray(c.arrets)&&c.arrets.length>1?c.arrets.slice(0,-1):[]).map(a=>`<i><span class="dot"></span></i><div><small>🛑 ${esc(a.nom||'')}</small>${esc(a.adr||'')}</div><i><span class="ln"></span></i><div></div>`).join('')}<i><span class="dot f"></span></i><div><small>${esc(t('to'))}${Array.isArray(c.arrets)&&c.arrets.length>1&&c.arrets[c.arrets.length-1].nom?' · '+esc(c.arrets[c.arrets.length-1].nom):''}</small>${esc(c.arr||'—')}</div>`;
-  $('chips').innerHTML=[c.pax&&`👥 ${esc(c.pax)} ${esc(t('pax'))}`,+c.bagages>0&&`🧳 ${esc(c.bagages)} ${esc(t('bags'))}`,c.vol&&`✈️ ${esc(t('flight'))} ${esc(c.vol)}`].filter(Boolean).map(x=>x.startsWith('✈️')?volLien(c.vol,x):`<span class="chip">${x}</span>`).join('');
+  $('chips').innerHTML=[c.pax&&`👥 ${esc(c.pax)} ${esc(t('pax'))}`,+c.bagages>0&&`🧳 ${esc(c.bagages)} ${esc(t('bags'))}`,c.vol&&`✈️ ${esc(t('flight'))} ${esc(c.vol)}`].filter(Boolean).map(x=>x.startsWith('✈️')?volLien(c.vol,x):`<span class="chip">${x}</span>`).join('')
+    +(CHAUF&&gareDe(c.dep)?(g=>`<a class="chip chipL" href="${g.url}" target="_blank" rel="noopener">🚆 ${c.train?esc(c.train)+' · ':''}Arrivées ${esc(g.nom)} <span aria-hidden="true">↗</span></a>`)(gareDe(c.dep)):'');
+
   // Vol cliquable : fiche Google du vol (heure réelle, terminal, porte) dans la langue du client
   function volLien(v,txt){const code=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code)return `<span class="chip">${txt}</span>`;const hl=(document.documentElement.lang||'fr').split('-')[0];return `<a class="chip chipL" href="https://www.google.com/search?q=${encodeURIComponent(code)}&hl=${encodeURIComponent(hl)}" target="_blank" rel="noopener">${txt} <span aria-hidden="true">↗</span></a>`;}
   // chauffeur
