@@ -656,7 +656,7 @@ function contactClient(){
   $('bAppel').style.display=ouvert?'':'none';$('msgs').style.display=ouvert?'':'none';$('chatHint').style.display=ouvert?'':'none';
   let h=$('pasCli');
   if(!h){h=document.createElement('p');h.id='pasCli';h.className='hint';h.textContent='🔒 Le client n\'a pas encore ouvert son lien de suivi : pour le joindre, passez par Taxis Van Paris.';sec.insertBefore(h,$('msgs'))}
-  h.style.display=ouvert?'none':'';
+  h.style.display=(ouvert||String(info.telClient||'').trim())?'none':''; // numéro donné par Taxis Van Paris : le chauffeur peut joindre le client directement
   if(!$('app').hidden)$('dock').hidden=!ouvert;
 }
 {const rC=rendre;rendre=function(){rC();try{contactClient()}catch(e){}}}
