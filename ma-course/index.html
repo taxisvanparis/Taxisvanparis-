@@ -590,7 +590,7 @@ function feuille(titre,txt,btns){
 $('bProb').onclick=()=>{
   const c=info.course||{},es=info.etapes||{},t0=typeof es.place_c==='number'?es.place_c:tsMs(es.place);
   const envoyer=async quoi=>{const pt=dernierPt||await positionUnique();
-    const l=['⚠️ '+quoi,'Course : '+[c.date,c.heure,c.nom||'Client'].filter(Boolean).join(' · '),'📍 '+(pointRdv()||'?')+' → '+(c.arr||'?'),'Étape : '+(ETC[etapeCour()]||'pas commencée')+(etapeCour()==='place'&&t0?' · attente '+Math.floor((Date.now()-t0)/60000)+' min':''),pt?'Ma position : https://maps.google.com/?q='+pt.lat+','+pt.lng:'','Conversation : '+location.origin+location.pathname+'?c='+code+'&d=1'].filter(Boolean).join('\n');
+    const l=['⚠️ '+quoi,'Course : '+[c.date,c.heure,c.nom||'Client'].filter(Boolean).join(' · '),'📍 '+(pointRdv()||'?')+' → '+(c.arr||'?'),'Étape : '+(ETC[etapeCour()]||'pas commencée')+(etapeCour()==='place'&&t0?' · attente '+Math.floor((Date.now()-t0)/60000)+' min':''),pt?'Ma position : https://maps.google.com/?q='+pt.lat+','+pt.lng:'','Conversation : '+location.origin+location.pathname+'?c='+code+'&d=1&v=1'].filter(Boolean).join('\n');
     location.href='https://wa.me/'+TVP_WA+'?text='+encodeURIComponent(l)};
   feuille('⚠️ Un problème ?','Taxis Van Paris reçoit votre message avec la course et votre position.',[['👤 Client absent / introuvable',()=>envoyer('Client absent / introuvable')],['⏰ Je vais être en retard',()=>envoyer('Je vais être en retard')],['📍 Adresse introuvable',()=>envoyer('Adresse introuvable')],['🚗 Problème de véhicule',()=>envoyer('Problème de véhicule')],['💬 Autre problème',()=>envoyer('Problème')],['📞 Appeler Taxis Van Paris',()=>{location.href='tel:+33667402005'}]]);
 };
