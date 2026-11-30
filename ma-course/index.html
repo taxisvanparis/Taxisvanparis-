@@ -54,7 +54,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .origt{margin-top:6px;font-size:14px;color:var(--mut);white-space:pre-line}
 .chat .hint{color:var(--mut);font-size:14.5px;line-height:1.45;margin:-4px 0 12px}
 .msgs{display:flex;flex-direction:column;gap:9px}
-.tvpf{display:flex;gap:8px;margin-top:12px}.tvpf input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:999px;padding:11px 15px}.tvpf input:focus{outline:none;border-color:var(--gold)}.tvpf button{flex:none;width:46px;height:46px;border-radius:50%;border:0;font-size:18px;background:linear-gradient(180deg,#e2c477,var(--gold) 45%,var(--gold2));color:#1a1408;font-weight:900}
+.tvpf{display:flex;gap:8px;margin-top:12px}#tvpBox{margin:4px 0 14px}.tvpf input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.05);border:1.5px solid var(--line);border-radius:999px;padding:11px 15px}.tvpf input:focus{outline:none;border-color:var(--gold)}.tvpf button{flex:none;width:46px;height:46px;border-radius:50%;border:0;font-size:18px;background:linear-gradient(180deg,#e2c477,var(--gold) 45%,var(--gold2));color:#1a1408;font-weight:900}
 .bub{max-width:86%;padding:10px 13px 7px;border-radius:18px 18px 18px 6px;background:#201c17;border:1px solid var(--line);line-height:1.38;word-wrap:break-word;font-size:16.5px;animation:in .25s ease both}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .bub.me{align-self:flex-end;border-radius:18px 18px 6px 18px;background:linear-gradient(160deg,rgba(212,178,94,.24),rgba(212,178,94,.1));border-color:rgba(212,178,94,.35)}
@@ -197,16 +197,11 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
     <div class="acts" id="mapActs" style="grid-template-columns:1fr"><a class="b" id="bMap" target="_blank" rel="noopener">🗺️ <span id="tMap"></span></a></div>
   </section>
 
-  <section class="card" id="cTvp" hidden><h2>📩 Messagerie Taxis Van Paris</h2>
-    <p class="hint" style="color:var(--mut);font-size:14px;margin:-4px 0 12px">Échanges privés avec notre service de réservation.</p>
-    <div class="msgs" id="tvpL"></div>
-    <form class="tvpf" id="tvpF"><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Votre message"><button aria-label="Envoyer">➤</button></form>
-  </section>
-
   <section class="card chat"><h2 id="tChat"></h2>
     <button type="button" class="callb" id="bAppel">📞 <span id="tAppel"></span></button>
     <div class="telcli" id="telCli" hidden></div>
     <p class="hint" id="chatHint"></p>
+    <div id="tvpBox" hidden><div class="msgs" id="tvpL"></div><form class="tvpf" id="tvpF" hidden><input id="tvpI" autocomplete="off" enterkeyhint="send" maxlength="600" placeholder="Votre message"><button aria-label="Envoyer">➤</button></form></div>
     <div class="msgs" id="msgs"></div>
   </section>
 </main>
@@ -663,11 +658,12 @@ $('fFac').onchange=envoyerFacture;$('fFacG').onchange=envoyerFacture;
 /* --- Chauffeur : pas de chat ni d'appel client tant que le client n'a pas ouvert son lien (suivi seulement) --- */
 /* --- Chauffeur ↔ Taxis Van Paris : messages privés (trad_g/{code}/tvp), sans numéro de téléphone --- */
 function ecouterTvp(){
-  $('cTvp').hidden=false;let prem=true,n=0;
+  let prem=true,n=0;
   onSnapshot(query(collection(db,'trad_g',code,'tvp'),orderBy('t','asc'),limit(100)),s=>{
     const L=s.docs.map(d=>d.data());
-    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'<div class="empty">Aucun message pour le moment.</div>';
-    if(!prem&&L.length>n&&L[L.length-1].de!=='chauffeur'){try{navigator.vibrate&&navigator.vibrate([160,80,160])}catch(e){}toast('📩 Nouveau message de Taxis Van Paris');$('cTvp').scrollIntoView({behavior:'smooth',block:'center'})}
+    $('tvpL').innerHTML=L.length?L.map(m=>{const moi=m.de==='chauffeur';return `<div class="bub ${moi?'me':''}"><div class="tm" style="text-align:left;margin:0 0 3px">${moi?'Moi':'🏢 Taxis Van Paris'}</div>${esc(m.texte||'')}<div class="tm">${m.t?hm(tsMs(m.t)):'…'}</div></div>`}).join(''):'';
+    if(L.length){$('tvpBox').hidden=false;$('tvpF').hidden=false}
+    if(!prem&&L.length>n&&L[L.length-1].de!=='chauffeur'){try{navigator.vibrate&&navigator.vibrate([160,80,160])}catch(e){}toast('📩 Nouveau message de Taxis Van Paris');$('tvpBox').scrollIntoView({behavior:'smooth',block:'center'})}
     prem=false;n=L.length;
   },()=>{});
   $('tvpF').onsubmit=async e=>{e.preventDefault();const i=$('tvpI'),t=i.value.trim();if(!t)return;i.value='';
@@ -682,8 +678,8 @@ function contactClient(){
   if(!h){h=document.createElement('div');h.id='pasCli';
     const c=(info&&info.course)||{},wa='https://wa.me/33667402005?text='+encodeURIComponent('Bonjour Taxis Van Paris, je suis le chauffeur de la course de '+(c.heure||'')+(c.nom?' ('+c.nom+')':'')+'. ');
     h.innerHTML=`<p class="hint">🔒 Le client n'a pas encore ouvert son lien de suivi.<br>Pour toute question, contactez Taxis Van Paris.</p><div class="acts2 pcj" style="margin:0 0 6px"><a class="b" href="#" id="pcMsg">✉️ Message</a><a class="b" href="tel:+33667402005">📞 Appel</a><a class="b" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
-    sec.insertBefore(h,$('msgs'));
-    $('pcMsg').onclick=e=>{e.preventDefault();const t=$('cTvp');if(t&&!t.hidden){t.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('tvpI').focus(),350)}else location.href=wa}}
+    sec.insertBefore(h,$('tvpBox'));
+    $('pcMsg').onclick=e=>{e.preventDefault();if(VUE){location.href=wa;return}$('tvpBox').hidden=false;$('tvpF').hidden=false;$('tvpI').focus();$('tvpBox').scrollIntoView({behavior:'smooth',block:'center'})}}
   h.style.display=(ouvert||String(info.telClient||'').trim())?'none':''; // numéro donné par Taxis Van Paris : le chauffeur peut joindre le client directement
   if(!$('app').hidden)$('dock').hidden=!ouvert;
 }
