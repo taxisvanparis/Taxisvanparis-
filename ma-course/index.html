@@ -69,6 +69,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .qui{display:grid;gap:8px}.qui input{min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px;padding:0 12px}
 .navg{display:grid;gap:10px}.navi{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:15px;font-weight:650}.navi small{display:block;color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:800}.navi .b{min-height:42px;padding:0 12px;font-size:14px}
 .acts2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}.acts2 .b{min-height:46px;font-size:14px;padding:0 6px;background:transparent}.acts2 .b.r{border-color:rgba(239,75,79,.6);color:#ff8a8d}
+.pcj .b{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap;padding:0 4px;gap:5px}
 .gps{margin:10px 0 0;font-size:13px;color:var(--mut)}.att{margin-top:10px;font-weight:800;color:var(--gold)}
 #carte{height:240px;border-radius:14px;overflow:hidden;background:#0d0c0a;border:1px solid var(--line)}.eta2{margin:0 0 10px;font-size:18px;font-weight:800}
 .sheet .fl{display:grid;gap:8px}.sheet .fl button{min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.04);font-weight:750;font-size:16px}
@@ -680,8 +681,9 @@ function contactClient(){
   let h=$('pasCli');
   if(!h){h=document.createElement('div');h.id='pasCli';
     const c=(info&&info.course)||{},wa='https://wa.me/33667402005?text='+encodeURIComponent('Bonjour Taxis Van Paris, je suis le chauffeur de la course de '+(c.heure||'')+(c.nom?' ('+c.nom+')':'')+'. ');
-    h.innerHTML=`<p class="hint">🔒 Le client n'a pas encore ouvert son lien de suivi : pour le joindre, passez par Taxis Van Paris.</p><div class="acts2" style="grid-template-columns:1fr 1fr;margin:0 0 6px"><a class="b" href="tel:+33667402005">📞 Appeler</a><a class="b" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
-    sec.insertBefore(h,$('msgs'))}
+    h.innerHTML=`<p class="hint">🔒 Le client n'a pas encore ouvert son lien de suivi.<br>Pour toute question, contactez Taxis Van Paris.</p><div class="acts2 pcj" style="margin:0 0 6px"><a class="b" href="#" id="pcMsg">✉️ Message</a><a class="b" href="tel:+33667402005">📞 Appel</a><a class="b" href="${wa}" target="_blank" rel="noopener">💬 WhatsApp</a></div>`;
+    sec.insertBefore(h,$('msgs'));
+    $('pcMsg').onclick=e=>{e.preventDefault();const t=$('cTvp');if(t&&!t.hidden){t.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('tvpI').focus(),350)}else location.href=wa}}
   h.style.display=(ouvert||String(info.telClient||'').trim())?'none':''; // numéro donné par Taxis Van Paris : le chauffeur peut joindre le client directement
   if(!$('app').hidden)$('dock').hidden=!ouvert;
 }
