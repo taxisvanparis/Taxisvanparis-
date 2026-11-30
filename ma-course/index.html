@@ -270,7 +270,9 @@ function langueAuto(){
   return 'en-GB';
 }
 const code=(new URLSearchParams(location.search).get('c')||'').replace(/[^a-z0-9]/g,'').slice(0,30);
-const CHAUF=new URLSearchParams(location.search).get('d')==='1'; // lien du chauffeur : chat en français, numéro du client jamais affiché
+const CHAUF=new URLSearchParams(location.search).get('d')==='1';
+const VUE=CHAUF&&new URLSearchParams(location.search).get('v')==='1'; // ouvert depuis le tableau de bord (« Conversation ») : jamais de position envoyée, ce n'est pas le chauffeur
+ // lien du chauffeur : chat en français, numéro du client jamais affiché
 let L=CHAUF?'fr':(LG(ls.get('tvp_mc_lang'))?ls.get('tvp_mc_lang'):langueAuto());
 let info=null,msgs=[],pend=[],tradInfo={},tradEnCours='';
 const t=k=>(T[TK(L)]||T.en)[k]||T.en[k];
@@ -499,7 +501,7 @@ function mission(){
     const ars=Array.isArray(c.arrets)&&c.arrets.length>1?c.arrets:null;
     $('navL').innerHTML=lig('Prise en charge',dep)+(ars?ars.map((a,i)=>lig('🛑 Dépose '+(i+1)+(a.nom?' · '+a.nom:''),a.adr)).join(''):lig('Dépose',arr))+(dep&&arr?`<a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(dep)}&destination=${encodeURIComponent(arr)}${ars?'&waypoints='+encodeURIComponent(ars.slice(0,-1).map(a=>a.adr).join('|')):''}&travelmode=driving">🗺️ Itinéraire complet</a>`:'');
     $('bPanneau').href='../pancarte-tvp-k7x2/?nom='+encodeURIComponent(c.nom||'');
-    gpsSuivi();attente();try{majCarte()}catch(e){}
+    gpsSuivi();attente();if(VUE)clientSuivi();try{majCarte()}catch(e){} // vue Taxis Van Paris : on affiche la vraie position du chauffeur
   } else clientSuivi();
 }
 /* --- Chauffeur : position partagée de « En route » jusqu'à « Client à bord » --- */
@@ -507,7 +509,7 @@ let watchId=null,dernierEnvoi=0,dernierPt=null;
 let gpsOk=false,gpsErr=0;
 const GPS_AIDE={1:'❌ Votre téléphone bloque la position, le client ne peut pas vous suivre. Touchez le bouton : si rien ne s\'affiche, allez dans Réglages → Confidentialité et sécurité → Service de localisation → Safari (ou WhatsApp) → « Lorsque l\'app est active », puis rechargez la page.',
   2:'⚠️ Position introuvable pour l\'instant (GPS ou réseau). Rapprochez-vous d\'une fenêtre ou sortez, puis touchez le bouton.',3:'⚠️ Le GPS met du temps à répondre. Touchez le bouton pour réessayer.'};
-function gpsBarre(){if(!CHAUF)return;const e=etapeCour(),actif=e==='route'||e==='place',show=actif&&!gpsOk;
+function gpsBarre(){if(!CHAUF)return;if(VUE){$('gpsBar').hidden=true;return}const e=etapeCour(),actif=e==='route'||e==='place',show=actif&&!gpsOk;
   $('gpsBar').hidden=!show;if(show)$('gpsBarT').textContent=GPS_AIDE[gpsErr]||'📡 Votre position n\'est pas encore partagée : le client ne vous voit pas sur la carte. Touchez le bouton et choisissez « Autoriser ».'}
 function gpsErreur(err){gpsErr=err&&err.code||2;gpsOk=false;$('gpsS').textContent=gpsErr===1?'📡 Localisation refusée : autorisez-la pour que le client vous suive sur la carte.':'📡 GPS indisponible pour l\'instant…';gpsBarre()}
 $('bGps').onclick=()=>{if(!('geolocation' in navigator)){gpsErr=2;gpsBarre();return}
@@ -516,6 +518,7 @@ $('bGps').onclick=()=>{if(!('geolocation' in navigator)){gpsErr=2;gpsBarre();ret
     if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=navigator.geolocation.watchPosition(envoyerPos,gpsErreur,{enableHighAccuracy:true,maximumAge:5000,timeout:20000})},
     err=>{b.disabled=false;b.textContent='📡 Réessayer';gpsErreur(err)},{enableHighAccuracy:true,maximumAge:0,timeout:15000})};
 function gpsSuivi(){
+  if(VUE){$('gpsS').textContent='👁 Vue Taxis Van Paris : votre position n\'est pas partagée.';return}
   const e=etapeCour(),actif=e==='route'||e==='place';gpsBarre();
   if(actif&&watchId===null&&'geolocation' in navigator){
     watchId=navigator.geolocation.watchPosition(envoyerPos,gpsErreur,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
@@ -524,6 +527,7 @@ function gpsSuivi(){
   if(!actif)$('gpsS').textContent=(e==='bord'||e==='fin')?'📡 Partage de position terminé.':'📡 Touchez « En route » : le client vous verra arriver sur la carte, avec l\'heure d\'arrivée.';
 }
 async function envoyerPos(p,force){
+  if(VUE)return;
   const pt={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy||0),cap:p.coords.heading==null||isNaN(p.coords.heading)?null:Math.round(p.coords.heading),v:p.coords.speed==null?null:Math.round(p.coords.speed*3.6)};
   if(!gpsOk){gpsOk=true;gpsErr=0;gpsBarre()}
   const now=Date.now();
@@ -778,7 +782,7 @@ else{
       // Numéro du client partagé par Taxis Van Paris (bouton du tableau de bord) : visible seulement sur la page chauffeur
       if(CHAUF){const tc=String(info.telClient||'').trim(),n=tc.replace(/[^\d+]/g,''),w=n.replace(/^\+/,'').replace(/^0(?=\d{9}$)/,'33');
         $('telCli').hidden=!tc;if(tc)$('helloS').textContent='📱 Taxis Van Paris vous a donné le numéro du client (en dessous, dans Messages).';$('telCli').innerHTML=tc?`<div class="tcn">📱 Numéro du client : <b>${tc.replace(/[<>&"]/g,'')}</b></div><div class="tcb"><a href="tel:${n}">📞 Appeler</a><a href="https://wa.me/${w}" target="_blank" rel="noopener">💬 WhatsApp</a><a href="sms:${n}">✉️ SMS</a></div>`:''}
-      if(CHAUF&&!window.__ouvMarqueCh){window.__ouvMarqueCh=1;setDoc(doc(db,'trad_g',code),{vu_chauffeur:serverTimestamp()},{merge:true}).catch(()=>{})} // le tableau de bord voit que le chauffeur a ouvert son lien
+      if(CHAUF&&!VUE&&!window.__ouvMarqueCh){window.__ouvMarqueCh=1;setDoc(doc(db,'trad_g',code),{vu_chauffeur:serverTimestamp()},{merge:true}).catch(()=>{})} // le tableau de bord voit que le chauffeur a ouvert son lien
       if(!CHAUF&&!window.__ouvMarque){window.__ouvMarque=1;setDoc(doc(db,'trad_g',code),{vu_client:serverTimestamp()},{merge:true}).catch(()=>{})} // le tableau de bord voit que le client a ouvert son lien
     },()=>finir());
     ecouterAppels();
