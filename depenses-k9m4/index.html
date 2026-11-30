@@ -667,8 +667,9 @@ $('pcClose').onclick=()=>$('dPC').hidden=true;
 function demanderFacture(nom,carte){
   const n=String(nom||'').trim(),cle=n.toLowerCase();
   if(!n){const i=carte&&carte.querySelector('[data-nom]');toast('Écrivez d\'abord le nom du chauffeur');if(i)i.focus();return}
-  const L=pcVis.filter(r=>!(r.paye&&Number(r.paye.montant)>0)&&String(r.chauffeurNom||'').trim().toLowerCase()===cle);
-  if(!L.length)return;
+  const idC=carte&&carte.dataset.r; // la course de cette carte compte toujours, même si le chauffeur n'était pas encore choisi dans le tableau de bord
+  const L=pcVis.filter(r=>!(r.paye&&Number(r.paye.montant)>0)&&(r.id===idC||String(r.chauffeurNom||'').trim().toLowerCase()===cle));
+  if(!L.length){toast('Aucune course à payer pour '+n);return}
   const prix=r=>{const i=document.querySelector(`[data-r="${CSS.escape(r.id)}"] input[inputmode="decimal"]`),v=num(i?i.value:'')||Number(r.prixChauffeur)||0;return v>0?' – '+eur(v):''};
   const jour=r=>r.date?new Date(r.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}):'';
   const court=x=>String(x||'?').split(',')[0].trim();
@@ -698,7 +699,7 @@ async function voirFacture(code){
     o.querySelector('.fac-im').innerHTML=src?'<img alt="Facture">':'<p class="mut">Photo introuvable.</p>';if(src)o.querySelector('.fac-im img').src=src}
   catch(err){o.querySelector('.fac-im').innerHTML='<p class="mut">Impossible d\'ouvrir la photo (connexion ou règle Firebase).</p>'}
 }
-$('pcTodo').onclick=async e=>{const fb=e.target.closest('[data-fac]');if(fb){voirFacture(fb.dataset.fac);return}const df=e.target.closest('[data-demfac]');if(df){demanderFacture(df.dataset.demfac,df.closest('[data-r]'));return}const b=e.target.closest('[data-p]');if(!b)return;const c=b.closest('[data-r]'),r=pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
+$('pcTodo').onclick=async e=>{const fb=e.target.closest('[data-fac]');if(fb){voirFacture(fb.dataset.fac);return}const df=e.target.closest('[data-demfac]');if(df){const dc=df.closest('[data-r]');demanderFacture(df.dataset.demfac||((dc&&dc.querySelector('[data-nom]'))||{}).value,dc);return}const b=e.target.closest('[data-p]');if(!b)return;const c=b.closest('[data-r]'),r=pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
   const ti=c.querySelector('input[inputmode="decimal"]'),m=Math.round(num(ti.value)*100)/100;if(!(m>0)){toast('Écris d\'abord le tarif payé au chauffeur');ti.focus();return}
   const nom=(c.querySelector('[data-nom]')||{value:''}).value.trim(), tel=(c.querySelector('[data-tel]')||{value:''}).value.trim();
   if(!nom){toast('Écris d\'abord le nom du chauffeur');c.querySelector('[data-nom]').focus();return}
