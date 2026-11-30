@@ -708,6 +708,13 @@ $('pcTodo').onclick=async e=>{const fb=e.target.closest('[data-fac]');if(fb){voi
     if(tel){const snap=await getDocs(collection(db,'chauffeurs'));const ex=snap.docs.find(d=>String(d.data().nom||'').trim().toLowerCase()===nom.toLowerCase());
       if(ex)await updateDoc(doc(db,'chauffeurs',ex.id),{tel});else await addDoc(collection(db,'chauffeurs'),{nom,tel,vehicule:'',statut:'disponible',uid:null,suivi:true})}
     toast('💶 '+eur(m)+' payé par '+b.dataset.p+' · '+nom)}catch(err){console.error(err);toast('Pas enregistré, réessaie');b.disabled=false}};
+// Nom / numéro tapés sur une carte : le chauffeur est enregistré sur la course (comme « Choisir le chauffeur » dans le tableau de bord)
+$('pcTodo').addEventListener('change',async e=>{const i=e.target.closest('[data-nom],[data-tel]');if(!i)return;const c=i.closest('[data-r]'),r=c&&pcTg.find(x=>x.id===c.dataset.r);if(!r)return;
+  const nom=(c.querySelector('[data-nom]')||{value:''}).value.trim(),tel=(c.querySelector('[data-tel]')||{value:''}).value.trim();if(!nom)return;
+  try{if(nom!==String(r.chauffeurNom||'').trim()){await updateDoc(doc(db,'reservations',r.id),{chauffeurNom:nom});r.chauffeurNom=nom;toast('🚖 '+nom+' choisi pour cette course')}
+    if(tel&&tel!==telCh(nom)){const snap=await getDocs(collection(db,'chauffeurs'));const ex=snap.docs.find(d=>String(d.data().nom||'').trim().toLowerCase()===nom.toLowerCase());
+      if(ex)await updateDoc(doc(db,'chauffeurs',ex.id),{tel});else await addDoc(collection(db,'chauffeurs'),{nom,tel,vehicule:'',statut:'disponible',uid:null,suivi:true});pcCh[nom.toLowerCase()]=tel}}
+  catch(err){console.error(err);toast('Pas enregistré, réessaie')}});
 $('pcSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;pcMode=b.dataset.m;if(pcMode==='plage'){pcAu=today();pcDu=addDays(pcAu,-6)}pcDraw()};
 $('pcPrev').onclick=()=>pcNav(-1);$('pcNext').onclick=()=>pcNav(1);
 function pcNav(n){if(pcMode==='jour')pcD=addDays(pcD,n);else if(pcMode==='mois')pcD=shift(pcD.slice(0,7),n)+'-01';else{const [du,au]=pcBornes();const k=Math.round((new Date(au)-new Date(du))/864e5)+1;pcDu=addDays(du,n*k);pcAu=addDays(au,n*k)}pcDraw()}
