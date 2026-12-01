@@ -241,6 +241,7 @@ label{display:block;color:var(--mut);font-size:13px;text-transform:uppercase;let
   <div class="month" style="margin-top:10px"><button type="button" id="pcPrev" aria-label="Avant">‹</button><span id="pcPer"></span><button type="button" id="pcNext" aria-label="Après">›</button></div>
   <div class="two" id="pcRange" hidden style="margin-top:10px"><div><label for="pcDu">Du</label><input id="pcDu" type="date"></div><div><label for="pcAu">Au</label><input id="pcAu" type="date"></div></div>
   <button type="button" class="btn small" id="pcPdf" style="width:100%;margin-top:10px;background:#1c1c1c;color:#fff;border:1px solid #333">📄 Exporter en PDF</button>
+  <div id="pcPdfInfo" class="mut" style="font-size:13px;text-align:center;margin:6px 0 0;min-height:1em"></div>
   <div id="pcTodo"></div>
   <div class="card" style="margin-top:12px"><div class="lbl">Total payé aux chauffeurs</div><div class="big" id="pcBig">0,00 €</div><div class="pc-ab" id="pcAB"></div></div>
   <div id="pcList"></div>
@@ -670,17 +671,18 @@ let pdfLibP=null;const pdfLib=()=>pdfLibP||(pdfLibP=(async()=>{if(!window.jspdf)
 let pdfEnAttente=null; // PDF prêt mais l'iPhone a refusé le partage (geste trop ancien) : 2e toucher = partage
 const pdfPartager=async f=>{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Courses chauffeurs'});return}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+const pdfInfo=t=>{const e=$('pcPdfInfo');if(e)e.textContent=t||''};
 $('pcPdf').onclick=async()=>{
-  const b=$('pcPdf');
+  const b=$('pcPdf');pdfInfo('');
   if(pdfEnAttente){const f=pdfEnAttente;pdfEnAttente=null;b.textContent='📄 Exporter en PDF';try{await pdfPartager(f)}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible : '+(e.name||'erreur'))}return}
   /* Vrai fichier PDF (jsPDF) puis feuille de partage iPhone : window.print() ne marche pas dans l'appli installée */
   const [du,au]=pcBornes(),mt=r=>Math.round((Number(r.paye&&r.paye.montant)||0)*100)/100,payee=r=>r.paye&&Number(r.paye.montant)>0;
   const vu={},L=[];[...pcAll,...pcTg].forEach(r=>{if(!r||vu[r.id]||r.statut==='annulée'||!(r.date>=du&&r.date<=au))return;vu[r.id]=1;L.push(r)});
   L.sort((a,b)=>((a.date||'')+(a.heure||'')).localeCompare((b.date||'')+(b.heure||'')));
-  if(!L.length){toast('Aucune course sur cette période');return}
+  if(!L.length){pdfInfo('Aucune course sur cette période');return}
   const lbl='📄 Exporter en PDF';b.disabled=true;b.textContent='⏳ Préparation du PDF…';let fini=false;
   try{
-    await pdfLib();
+    pdfInfo('Chargement de l\'outil PDF…');await pdfLib();pdfInfo('Création du PDF…');
     const T=v=>String(v??'').replace(/[  ]/g,' ').replace(/→/g,'>').replace(/[^\x20-\x7E -ÿ€’–—]/g,'').trim();
     const E=n=>T(eur(n));
     const tarif=r=>payee(r)?mt(r):(Number(String(r.prixChauffeur||'').replace(',','.'))||0);
@@ -709,8 +711,10 @@ $('pcPdf').onclick=async()=>{
     doc.autoTable({...st,startY:y+2,body:[[T(nomL('A')),E(sm('A'))],[T(nomL('B')),E(sm('B'))],['Total payé',E(tP)]],columnStyles:{1:{halign:'right'}},
       didParseCell:d=>{if(d.row.index===2)d.cell.styles.fontStyle='bold'}});
     const nomF='courses-chauffeurs-'+du+(au!==du?'_'+au:'')+'.pdf',blob=doc.output('blob'),f=new File([blob],nomF,{type:'application/pdf'});
-    try{await pdfPartager(f)}catch(e){if(e&&e.name==='NotAllowedError'){pdfEnAttente=f;fini=true;b.disabled=false;b.textContent='📤 PDF prêt – toucher pour partager';return}if(!e||e.name!=='AbortError')throw e}
-  }catch(e){console.error(e);toast(e&&e.message==='chargement'?'Pas de connexion internet pour créer le PDF':'PDF impossible : '+((e&&(e.name||e.message))||'erreur'))}
+    pdfInfo('PDF prêt ('+L.length+' courses)');
+    try{await pdfPartager(f)}catch(e){if(e&&e.name==='NotAllowedError'){pdfEnAttente=f;fini=true;b.disabled=false;b.textContent='📤 PDF prêt – toucher pour partager';pdfInfo('Touchez le bouton pour ouvrir le partage');return}
+      if(!e||e.name!=='AbortError'){pdfInfo('Partage indisponible ('+(e&&e.name||'?')+') : ouverture du PDF…');const u=URL.createObjectURL(f);if(!window.open(u,'_blank'))location.href=u}}
+  }catch(e){console.error(e);pdfInfo(e&&e.message==='chargement'?'⚠️ Outil PDF non chargé : vérifie internet et réessaie':'⚠️ PDF impossible : '+((e&&((e.name||'')+' '+(e.message||'')))||'erreur').slice(0,120))}
   finally{if(!fini){b.disabled=false;b.textContent=lbl}}
 };
 // Numéro du chauffeur repris de la liste « Chauffeurs » du tableau de bord
