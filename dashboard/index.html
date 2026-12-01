@@ -2354,6 +2354,8 @@ function anonymise(title,location){
   document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-tvp]"); if (!b) return; ev.preventDefault(); ouvrirTvp(b.dataset.tvp); });
   // 📍 Étapes : ouvre la vue Taxis Van Paris (sans GPS) pour mettre En route / Sur place / À bord à la place du chauffeur
   const btnEtapes = r => r.lienCourse ? `<a target="_blank" rel="noopener" href="../ma-course/?c=${encodeURIComponent(r.lienCourse)}&d=1&v=1">📍 Étapes</a> ` : "";
+  // 🔔 Relance WhatsApp du chauffeur qui n'a rien signalé (vouvoiement + son lien de suivi)
+  const relanceTxt = (r, ch) => "Bonjour" + (ch && ch.nom ? " " + ch.nom : "") + ", vous êtes en route pour la course de " + (r.heure || "") + " (" + String(r.nom || "client").replace(/^🏨\s*/, "") + ") ?\nMerci de toucher « En route » sur votre lien de suivi 🙏" + (r.lienCourse ? "\n👉 " + mcUrl(r.lienCourse) + "&d=1" : "");
   const btnTvp = r => r.lienCourse ? `<a href="#" data-tvp="${esc(r.lienCourse)}">📩 Écrire au chauffeur${tvpNonLu(r.lienCourse) ? " 🔴" : ""}</a> ` : "";
   // Bouton « Montrer / Masquer le n° client » pour le chauffeur (même action que dans la fiche de la course)
   const btnTelCh = r => r.lienCourse && r.tel && r.chauffeurNom ? `<a href="#" data-telch="${esc(r.id)}">${r.telChauffeur ? "🔒 Masquer le n° client au chauffeur" : "🔓 Montrer le n° client au chauffeur"}</a> ` : "";
@@ -2384,7 +2386,7 @@ function anonymise(title,location){
         + `<span class="big" style="color:#f0a030;border-color:#f0a030;background:#f0a0301f;white-space:normal">⚠️ Le chauffeur n'a rien signalé</span><div class="tl">⏰ Heure prévue : ${quand}</div>`
         + `<div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div>`
         + `<div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) + " · " : "🚖 aucun chauffeur choisi · "}${vehInfo(r) ? "🚐 " + esc(vehInfo(r)) + " · " : ""}${volCode(r) ? "✈️ " + esc(volCode(r)) + " · " : ""}${r.pax ? r.pax + " pers." : ""}</div>`
-        + (n ? `<a href="tel:+${n}">📞 Appeler le chauffeur</a> <a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent("Bonjour, où en es-tu pour la course de " + (r.heure || "") + " (" + (r.nom || "client") + ") ?")}">💬 WhatsApp chauffeur</a> ` : "")
+        + (n ? `<a href="tel:+${n}">📞 Appeler le chauffeur</a> <a target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(relanceTxt(r, ch))}">🔔 Relancer le chauffeur</a> ` : "")
         + btnEtapes(r) + btnTvp(r) + btnTelCh(r) + `<a href="#" data-term="${esc(r.id)}">🏁 Course effectuée</a>`
         + `</div>`;
     }).join("");
@@ -2545,7 +2547,7 @@ function anonymise(title,location){
       return `<div class="ec alerte"><div class="h"><b>${esc(r.heure || "—")}</b><span>${esc(r.nom || "Client")}</span></div><div class="ec-live"><span class="ec-chip warn">⚠️ Le client n'a pas ouvert son lien · envoyé à ${env}</span></div><div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div><div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) : "Aucun chauffeur assigné"}</div>`
         + `<a target="_blank" rel="noopener" data-cli="${esc(r.id)}" href="${rl.wa}">💬 Relancer le client</a> ` + (rl.sms ? `<a data-cli="${esc(r.id)}" href="${rl.sms}">✉️ SMS</a> ` : "") + (r.tel ? `<a href="tel:${esc(r.tel)}">📞 Appeler</a>` : "") + `</div>`; }).join("") + rows.map(r => { const m = Math.round((ecHeure(r) - now) / 60000), ch = chauffeurDe(r), nc = ch ? waNumClient(ch.tel) : "";
       return `<div class="ec alerte"><div class="h"><b>${esc(r.heure || "—")}</b><span>${esc(r.nom || "Client")}</span></div><div class="ec-live"><span class="ec-chip bad">⚠️ ${m >= 0 ? "Course dans " + m + " min" : "Heure passée de " + (-m) + " min"} · chauffeur pas encore « En route »</span></div><div class="rt">${esc(r.dep || "?")} → <b>${esc(r.arr || "?")}</b></div><div class="tl">${r.chauffeurNom ? "🚖 " + esc(r.chauffeurNom) : "Aucun chauffeur assigné"}</div>`
-        + (nc ? `<a target="_blank" rel="noopener" href="https://wa.me/${nc}?text=${encodeURIComponent("Bonjour " + (ch.nom || "") + ", tu es en route pour la course de " + (r.heure || "") + " (" + (r.nom || "client") + ") ? Pense à toucher « En route » sur ton lien 🙏")}">💬 Relancer ${esc(ch.nom || "le chauffeur")}</a> ` : "")
+        + (nc ? `<a target="_blank" rel="noopener" href="https://wa.me/${nc}?text=${encodeURIComponent(relanceTxt(r, ch))}">🔔 Relancer ${esc(ch.nom || "le chauffeur")}</a> ` : "")
         + (ch && ch.tel ? `<a href="tel:${esc(ch.tel)}">📞 Appeler</a> ` : "") + btnEtapes(r) + btnTvp(r) + btnTelCh(r) + `</div>`; }).join("");
   }
   setInterval(() => { try { renderEnCours(); ecSurveiller(); } catch (e) {} }, 30000);
