@@ -1639,9 +1639,10 @@ function anonymise(title,location){
     return chauffeursCache.find(c => (r.chauffeurUid && c.uid === r.chauffeurUid) || (r.chauffeurNom && c.nom === r.chauffeurNom)) || null;
   }
   // Bloc du lien de suivi dans les messages chauffeur : bien séparé du lien Waze, impossible à rater
-  const blocSuivi = url => ["━━━━━━━━━━━━━━━", "🔴 *ÉTAPE OBLIGATOIRE*", "*Ouvrez votre lien de suivi avant de partir*", "👉 " + url, "✅ Indiquez En route, Sur place, Client à bord", "━━━━━━━━━━━━━━━"].join("\n");
+  // tg = course de tournage : la page du chauffeur demande la facture à « Terminée »
+  const blocSuivi = (url, tg) => ["━━━━━━━━━━━━━━━", "🔴 *ÉTAPE OBLIGATOIRE*", "*Ouvrez votre lien de suivi avant de partir*", "👉 " + url, "✅ Indiquez En route, Sur place, Client à bord", tg && "✅ Envoyez votre facture sur le lien en fin de course", "━━━━━━━━━━━━━━━"].filter(Boolean).join("\n");
   // Le lien de suivi passe en haut du message (juste sous « COURSE ATTRIBUÉE ») : c'est la première chose que voit le chauffeur, avant le lien Waze
-  const avecSuivi = (m, url) => /\n\n/.test(m) ? m.replace(/\n\n/, "\n\n" + blocSuivi(url) + "\n\n") : m + "\n\n" + blocSuivi(url);
+  const avecSuivi = (m, url, tg) => /\n\n/.test(m) ? m.replace(/\n\n/, "\n\n" + blocSuivi(url, tg) + "\n\n") : m + "\n\n" + blocSuivi(url, tg);
   function messageChauffeur(r) {
     const m = String(r.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const jour = m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "date à préciser";
@@ -1818,7 +1819,7 @@ function anonymise(title,location){
     const info = () => { const el = document.getElementById("cc-info"); if (el) el.textContent = !avecLien() ? (ch && ch.suivi === false ? "Ce chauffeur est réglé sans lien de suivi." : "Message envoyé sans lien.") : urlCh ? "🔗 Le message au chauffeur contient déjà son lien de suivi." : ""; };
     const maj = () => {
       document.getElementById("cc-grp").href = waLink(shareMessage(Object.assign({}, base, { prixCh: document.getElementById("cc-prix").value.trim() })));
-      const m0 = messageChauffeur(r), m = avecLien() && urlCh && !m0.includes(urlCh) ? avecSuivi(m0, urlCh) : m0;
+      const m0 = messageChauffeur(r), m = avecLien() && urlCh && !m0.includes(urlCh) ? avecSuivi(m0, urlCh, r.tournage) : m0;
       info();
       document.getElementById("cc-wa").href = "https://wa.me/" + n + "?text=" + encodeURIComponent(m);
       document.getElementById("cc-sms").href = "sms:" + (ch && n ? "+" + n : "") + (ios ? "&" : "?") + "body=" + encodeURIComponent(m);
@@ -1940,7 +1941,7 @@ function anonymise(title,location){
     // Envoi au chauffeur : la course + son lien (chat traduit, appel masqué, mission)
     const ch = chauffeurDe(r), nc = ch ? waNumClient(ch.tel) : "", urlCh = url + "&d=1";
     let txtCh = ""; try { txtCh = messageChauffeur(r) || ""; } catch (e) {}
-    if (!(ch && ch.suivi === false) && !txtCh.includes(urlCh)) txtCh = txtCh ? avecSuivi(txtCh, urlCh) : blocSuivi(urlCh);
+    if (!(ch && ch.suivi === false) && !txtCh.includes(urlCh)) txtCh = txtCh ? avecSuivi(txtCh, urlCh, r.tournage) : blocSuivi(urlCh, r.tournage);
     document.getElementById("mc-ch-nom").textContent = ch ? "· " + ch.nom + (nc ? "" : " (pas de numéro enregistré)") : "· aucun chauffeur assigné : tu choisis le contact";
     document.getElementById("mc-wa-ch").href = "https://wa.me/" + (nc || "") + "?text=" + encodeURIComponent(txtCh);
     document.getElementById("mc-sms-ch").href = "sms:" + (nc ? "+" + nc : "") + (ios ? "&" : "?") + "body=" + encodeURIComponent(txtCh);
@@ -3350,7 +3351,7 @@ function anonymise(title,location){
     // Chauffeur réglé sur « Lien de suivi : Non » : jamais de lien dans son message
     if ((chauffeursCache.find(c => c.nom === nom) || {}).suivi === false) o = Object.assign({}, o, { lien: false });
     const L = ["🚖 *COURSE ATTRIBUÉE*", `Chauffeur : ${nom}`];
-    rs.forEach((r, i) => L.push("", (rs.length > 1 ? (NUMS[i] || (i + 1) + ".") + " *Course " + (i + 1) + "*\n" : "") + (o.lien && r.lienCourse ? blocSuivi(mcUrl(r.lienCourse) + "&d=1") + "\n" : "")
+    rs.forEach((r, i) => L.push("", (rs.length > 1 ? (NUMS[i] || (i + 1) + ".") + " *Course " + (i + 1) + "*\n" : "") + (o.lien && r.lienCourse ? blocSuivi(mcUrl(r.lienCourse) + "&d=1", r.tournage) + "\n" : "")
       + messageChauffeur(r).replace(/^🚖 \*COURSE ATTRIBUÉE\*\n(Chauffeur : .*\n)?\n?/, "") + (o.prix && r.prixChauffeur ? `\n💶 Prix : ${eurTxt(r.prixChauffeur)}` : "")));
     return L.join("\n");
   }
