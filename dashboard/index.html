@@ -1641,8 +1641,8 @@ function anonymise(title,location){
   // Bloc du lien de suivi dans les messages chauffeur : bien séparé du lien Waze, impossible à rater
   // tg = course de tournage : la page du chauffeur demande la facture à « Terminée »
   const blocSuivi = (url, tg) => ["━━━━━━━━━━━━━━━", "🔴 *ÉTAPE OBLIGATOIRE*", "*Ouvrez votre lien de suivi avant de partir*", "👉 " + url, "✅ Indiquez En route, Sur place, Client à bord", tg && "✅ Envoyez votre facture sur le lien en fin de course", "━━━━━━━━━━━━━━━"].filter(Boolean).join("\n");
-  // Le lien de suivi passe en haut du message (juste sous « COURSE ATTRIBUÉE ») : c'est la première chose que voit le chauffeur, avant le lien Waze
-  const avecSuivi = (m, url, tg) => /\n\n/.test(m) ? m.replace(/\n\n/, "\n\n" + blocSuivi(url, tg) + "\n\n") : m + "\n\n" + blocSuivi(url, tg);
+  // Le lien de suivi va à la fin du message : le lien Waze reste le premier (aperçu Waze dans WhatsApp, comme avant)
+  const avecSuivi = (m, url, tg) => m + "\n\n" + blocSuivi(url, tg);
   function messageChauffeur(r) {
     const m = String(r.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const jour = m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "date à préciser";
@@ -3351,8 +3351,8 @@ function anonymise(title,location){
     // Chauffeur réglé sur « Lien de suivi : Non » : jamais de lien dans son message
     if ((chauffeursCache.find(c => c.nom === nom) || {}).suivi === false) o = Object.assign({}, o, { lien: false });
     const L = ["🚖 *COURSE ATTRIBUÉE*", `Chauffeur : ${nom}`];
-    rs.forEach((r, i) => L.push("", (rs.length > 1 ? (NUMS[i] || (i + 1) + ".") + " *Course " + (i + 1) + "*\n" : "") + (o.lien && r.lienCourse ? blocSuivi(mcUrl(r.lienCourse) + "&d=1", r.tournage) + "\n" : "")
-      + messageChauffeur(r).replace(/^🚖 \*COURSE ATTRIBUÉE\*\n(Chauffeur : .*\n)?\n?/, "") + (o.prix && r.prixChauffeur ? `\n💶 Prix : ${eurTxt(r.prixChauffeur)}` : "")));
+    rs.forEach((r, i) => L.push("", (rs.length > 1 ? (NUMS[i] || (i + 1) + ".") + " " : "") + messageChauffeur(r).replace(/^🚖 \*COURSE ATTRIBUÉE\*\n(Chauffeur : .*\n)?\n?/, "")
+      + (o.prix && r.prixChauffeur ? `\n💶 Prix : ${eurTxt(r.prixChauffeur)}` : "") + (o.lien && r.lienCourse ? "\n\n" + blocSuivi(mcUrl(r.lienCourse) + "&d=1", r.tournage) : "")));
     return L.join("\n");
   }
   // Crée la page « Ma course » d'une course qui n'en a pas encore (comme le bouton Lien, avec le chauffeur choisi)
