@@ -148,14 +148,6 @@ label{display:block;color:var(--mut);font-size:13px;text-transform:uppercase;let
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--gold);color:#111;font-weight:800;padding:12px 18px;border-radius:12px;z-index:20}
 .toast[hidden]{display:none}
 [hidden]{display:none!important}
-#pcPrint{display:none}
-@media print{body>*:not(#pcPrint){display:none!important}#pcPrint{display:block!important}html,body{background:#fff!important;color:#111!important}}
-#pcPrint{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#111;background:#fff;font-size:11px;padding:6mm}
-#pcPrint h1{font-size:18px;margin:0}#pcPrint .sub{color:#555;margin:2px 0 12px;font-size:12px}
-#pcPrint table{width:100%;border-collapse:collapse;margin-bottom:14px}#pcPrint th,#pcPrint td{border-bottom:1px solid #ddd;padding:5px 4px;text-align:left;vertical-align:top}
-#pcPrint th{background:#f2efe6;font-size:10px;text-transform:uppercase;letter-spacing:.04em}#pcPrint td.n,#pcPrint th.n{text-align:right;white-space:nowrap}
-#pcPrint h2{font-size:13px;margin:14px 0 6px}#pcPrint .tot td{font-weight:700;border-top:2px solid #111}#pcPrint .ko{color:#b42318}#pcPrint .ok{color:#127a3a}
-@page{size:A4;margin:10mm}
 </style>
 </head>
 <body>
@@ -672,29 +664,49 @@ function pcDraw(){
 $('pcOpen').onclick=()=>{if(!user){toast('Connecte-toi d\'abord dans Frais communs');$('dFC').hidden=false;return}pcD=today();$('dPC').hidden=false;pcDraw()};
 $('pcClose').onclick=()=>$('dPC').hidden=true;
 /* 📄 Export PDF des courses de la période (pour les comptes) : page blanche imprimée → « Enregistrer en PDF » / Partager */
-$('pcPdf').onclick=()=>{
+$('pcPdf').onclick=async()=>{
+  /* Vrai fichier PDF (jsPDF) puis feuille de partage iPhone : window.print() ne marche pas dans l'appli installée */
   const [du,au]=pcBornes(),mt=r=>Math.round((Number(r.paye&&r.paye.montant)||0)*100)/100,payee=r=>r.paye&&Number(r.paye.montant)>0;
   const vu={},L=[];[...pcAll,...pcTg].forEach(r=>{if(!r||vu[r.id]||r.statut==='annulée'||!(r.date>=du&&r.date<=au))return;vu[r.id]=1;L.push(r)});
   L.sort((a,b)=>((a.date||'')+(a.heure||'')).localeCompare((b.date||'')+(b.heure||'')));
   if(!L.length){toast('Aucune course sur cette période');return}
-  const tarif=r=>payee(r)?mt(r):(Number(String(r.prixChauffeur||'').replace(',','.'))||0);
-  const nomL=x=>{const p=people.find(q=>q.lettre===x);return p&&p.nom&&p.nom!=='Moi'?x+' ('+p.nom+')':x};
-  const fac=r=>!r.tournage&&!pcTg.includes(r)?'—':(r.lienCourse&&pcFac[r.lienCourse]?'<span class="ok">reçue</span>':'<span class="ko">manquante</span>');
-  const per=$('pcPer').textContent;
-  let h=`<h1>Taxis Van Paris – Courses chauffeurs</h1><div class="sub">${esc(per)} · du ${esc(new Date(du+'T12:00').toLocaleDateString('fr-FR'))} au ${esc(new Date(au+'T12:00').toLocaleDateString('fr-FR'))} · ${L.length} course${L.length>1?'s':''} · édité le ${new Date().toLocaleDateString('fr-FR')}</div>
-  <table><tr><th>Date</th><th>Heure</th><th>Client</th><th>Trajet</th><th>Chauffeur</th><th class="n">Tarif</th><th>Payé</th><th>Facture</th></tr>`;
-  L.forEach(r=>{const tr=[r.dep,r.arr].map(x=>String(x||'?').split(',')[0]).join(' → ');
-    h+=`<tr><td>${esc(new Date(r.date+'T12:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}))}</td><td>${esc(r.heure||'')}</td><td>${esc(String(r.nom||'').replace(/^🏨\s*/,''))}${r.tournage?' 🎬':''}</td><td>${esc(tr)}</td><td>${esc(r.chauffeurNom||'?')}</td><td class="n">${tarif(r)?eur(tarif(r)):'—'}</td><td>${payee(r)?'<span class="ok">'+esc(nomL(r.paye.par))+'</span>':'<span class="ko">à payer</span>'}</td><td>${fac(r)}</td></tr>`});
-  h+='</table><h2>Par chauffeur</h2><table><tr><th>Chauffeur</th><th class="n">Courses</th><th class="n">Payé</th><th class="n">Reste à payer</th><th class="n">Factures manquantes</th></tr>';
-  const G={};L.forEach(r=>{const n=String(r.chauffeurNom||'?').trim()||'?';(G[n]=G[n]||[]).push(r)});
-  let tP=0,tR=0,tN=0;
-  Object.keys(G).sort().forEach(n=>{const a=G[n],p=a.filter(payee).reduce((s,r)=>s+mt(r),0),re=a.filter(r=>!payee(r)).reduce((s,r)=>s+tarif(r),0),nr=a.filter(r=>!payee(r)).length,fm=a.filter(r=>(r.tournage||pcTg.includes(r))&&!(r.lienCourse&&pcFac[r.lienCourse])).length;
-    tP+=p;tR+=re;tN+=nr;h+=`<tr><td>${esc(n)}</td><td class="n">${a.length}</td><td class="n">${eur(p)}</td><td class="n">${nr?(re?eur(re):'')+(re?' · ':'')+nr+' course'+(nr>1?'s':''):'—'}</td><td class="n">${fm||'—'}</td></tr>`});
-  const sm=x=>L.filter(r=>payee(r)&&r.paye.par===x).reduce((s,r)=>s+mt(r),0);
-  h+=`<tr class="tot"><td>Total</td><td class="n">${L.length}</td><td class="n">${eur(tP)}</td><td class="n">${tN?(tR?eur(tR)+' · ':'')+tN+' course'+(tN>1?'s':''):'—'}</td><td></td></tr></table>
-  <h2>Payé par associé</h2><table><tr><td>${esc(nomL('A'))}</td><td class="n">${eur(sm('A'))}</td></tr><tr><td>${esc(nomL('B'))}</td><td class="n">${eur(sm('B'))}</td></tr><tr class="tot"><td>Total payé</td><td class="n">${eur(tP)}</td></tr></table>`;
-  let el=$('pcPrint');if(!el){el=document.createElement('div');el.id='pcPrint';document.body.appendChild(el)}
-  el.innerHTML=h;setTimeout(()=>window.print(),80);
+  const b=$('pcPdf'),lbl=b.textContent;b.disabled=true;b.textContent='⏳ Préparation du PDF…';
+  try{
+    const charge=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>ko(new Error('chargement'));document.head.appendChild(x)});
+    if(!window.jspdf)await charge('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await charge('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    const T=v=>String(v??'').replace(/[  ]/g,' ').replace(/→/g,'>').replace(/[^\x20-\x7E -ÿ€’–—]/g,'').trim();
+    const E=n=>T(eur(n));
+    const tarif=r=>payee(r)?mt(r):(Number(String(r.prixChauffeur||'').replace(',','.'))||0);
+    const nomL=x=>{const p=people.find(q=>q.lettre===x);return p&&p.nom&&p.nom!=='Moi'?x+' ('+p.nom+')':x};
+    const estTg=r=>r.tournage===true||pcTg.includes(r),aFac=r=>!!(r.lienCourse&&pcFac[r.lienCourse]);
+    const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR');
+    const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Taxis Van Paris - Courses chauffeurs',14,16);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(90);
+    doc.text(T(`${$('pcPer').textContent} · du ${fr(du)} au ${fr(au)} · ${L.length} course${L.length>1?'s':''} · édité le ${new Date().toLocaleDateString('fr-FR')}`),14,22);doc.setTextColor(0);
+    const st={styles:{font:'helvetica',fontSize:8,cellPadding:1.6,textColor:20},headStyles:{fillColor:[242,239,230],textColor:20,fontStyle:'bold'},margin:{left:14,right:14}};
+    doc.autoTable({...st,startY:26,head:[['Date','Heure','Client','Trajet','Chauffeur','Tarif','Payé','Facture']],
+      body:L.map(r=>[new Date(r.date+'T12:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),T(r.heure),T(String(r.nom||'').replace(/^🏨\s*/,''))+(estTg(r)?' (tournage)':''),
+        T([r.dep,r.arr].map(x=>String(x||'?').split(',')[0]).join(' > ')),T(r.chauffeurNom||'?'),tarif(r)?E(tarif(r)):'-',payee(r)?T(nomL(r.paye.par)):'à payer',estTg(r)?(aFac(r)?'reçue':'manquante'):'-']),
+      columnStyles:{5:{halign:'right'}},
+      didParseCell:d=>{if(d.section==='body'&&(d.column.index===6||d.column.index===7)){const v=String(d.cell.raw);d.cell.styles.textColor=/à payer|manquante/.test(v)?[180,35,24]:v==='-'?[120,120,120]:[18,122,58]}}});
+    const G={};L.forEach(r=>{const n=String(r.chauffeurNom||'?').trim()||'?';(G[n]=G[n]||[]).push(r)});
+    let tP=0,tR=0,tN=0;const rows=Object.keys(G).sort().map(n=>{const a=G[n],p=a.filter(payee).reduce((s,r)=>s+mt(r),0),nr=a.filter(r=>!payee(r)),re=nr.reduce((s,r)=>s+tarif(r),0),fm=a.filter(r=>estTg(r)&&!aFac(r)).length;
+      tP+=p;tR+=re;tN+=nr.length;return[T(n),a.length,E(p),nr.length?(re?E(re)+' · ':'')+nr.length+' course'+(nr.length>1?'s':''):'-',fm||'-']});
+    rows.push(['Total',L.length,E(tP),tN?(tR?E(tR)+' · ':'')+tN+' course'+(tN>1?'s':''):'-','']);
+    let y=doc.lastAutoTable.finalY+8;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Par chauffeur',14,y);
+    doc.autoTable({...st,startY:y+2,head:[['Chauffeur','Courses','Payé','Reste à payer','Factures manquantes']],body:rows.map(r=>r.map(T)),columnStyles:{1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right'}},
+      didParseCell:d=>{if(d.section==='body'&&d.row.index===rows.length-1)d.cell.styles.fontStyle='bold'}});
+    const sm=x=>L.filter(r=>payee(r)&&r.paye.par===x).reduce((s,r)=>s+mt(r),0);
+    y=doc.lastAutoTable.finalY+8;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('Payé par associé',14,y);
+    doc.autoTable({...st,startY:y+2,body:[[T(nomL('A')),E(sm('A'))],[T(nomL('B')),E(sm('B'))],['Total payé',E(tP)]],columnStyles:{1:{halign:'right'}},
+      didParseCell:d=>{if(d.row.index===2)d.cell.styles.fontStyle='bold'}});
+    const nomF='courses-chauffeurs-'+du+(au!==du?'_'+au:'')+'.pdf',blob=doc.output('blob'),f=new File([blob],nomF,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Courses chauffeurs'})}catch(e){if(e&&e.name!=='AbortError')throw e}}
+    else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nomF;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+  }catch(e){console.error(e);toast(e&&e.message==='chargement'?'Pas de connexion internet pour créer le PDF':'Le PDF n\'a pas pu être créé, réessaie')}
+  finally{b.disabled=false;b.textContent=lbl}
 };
 // Numéro du chauffeur repris de la liste « Chauffeurs » du tableau de bord
 // 🧾 Message au chauffeur (vouvoiement) : facture + lien de paiement, toutes ses courses non payées de la période
