@@ -713,13 +713,10 @@ async function enregistrerEta(ms){
   info.etapes=Object.assign({},info.etapes,{eta_ch:ms});rendreEta();
   try{await setDoc(doc(db,'trad_g',code),{etapes:{eta_ch:ms},t:serverTimestamp()},{merge:true});toast('🕒 Arrivée prévue à '+hm(ms)+' : le client est informé')}catch(e){toast('Heure non enregistrée, réessayez')}
 }
-function choisirEta(){
-  const dans=n=>()=>enregistrerEta(Date.now()+n*60000);
-  feuille('🕒 Arrivée prévue sur place','Le client et Taxis Van Paris verront cette heure.',[['Dans 5 min',dans(5)],['Dans 10 min',dans(10)],['Dans 15 min',dans(15)],['Dans 20 min',dans(20)],['Dans 30 min',dans(30)],['Dans 45 min',dans(45)],['🕒 Heure précise…',heurePrecise],['Annuler',()=>{}]]);
-}
+function choisirEta(){heurePrecise()}
 function heurePrecise(){
   const s=document.createElement('div');s.className='sheet';const d=new Date(Date.now()+15*60000);
-  s.innerHTML=`<div class="in"><h3>🕒 Heure d'arrivée sur place</h3><input type="time" id="etaIn" value="${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:28px;font-weight:800;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line);margin:4px 0 12px;background:transparent;color:inherit"><div class="fl"><button type="button" id="etaOk">✅ Valider</button><button type="button" id="etaNo">Annuler</button></div></div>`;
+  s.innerHTML=`<div class="in"><h3>🕒 Heure d'arrivée sur place</h3><p class="sub" style="text-align:center;margin:0 0 10px">Le client et Taxis Van Paris verront cette heure.</p><input type="time" id="etaIn" value="${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:28px;font-weight:800;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line);margin:4px 0 12px;background:transparent;color:inherit"><div class="fl"><button type="button" id="etaOk">✅ Valider</button><button type="button" id="etaNo">Annuler</button></div></div>`;
   document.body.appendChild(s);s.onclick=e=>{if(e.target===s)s.remove()};$('etaNo').onclick=()=>s.remove();
   $('etaOk').onclick=()=>{const v=$('etaIn').value;if(!/^\d\d:\d\d$/.test(v))return;const [h,m]=v.split(':').map(Number),t=new Date();t.setHours(h,m,0,0);if(t.getTime()<Date.now()-6*3600000)t.setDate(t.getDate()+1);s.remove();enregistrerEta(t.getTime())};
 }
