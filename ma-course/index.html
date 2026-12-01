@@ -732,7 +732,7 @@ function rappelEtape(){
   if(!CHAUF||VUE||e||!isFinite(m)||m<-15||m>240){if(b)b.hidden=true;return}
   if(!b){b=document.createElement('div');b.id='rapEt';b.setAttribute('role','alert');document.body.appendChild(b)}
   const late=m>=0;b.hidden=false;b.className=late?'late':'soon';
-  b.innerHTML=(late?`⏰ <b>Votre course était à ${esc(c.heure)}.</b><br>Êtes-vous en route ?`:`🕒 <b>Course à ${esc(c.heure)}</b> (dans ${Math.ceil(-m)} min).<br>Au départ, touchez « En route ».`)+`<button type="button" id="rapOk">🚗 ${late?'Oui, je suis en route':'Je pars maintenant'}</button>`;
+  b.innerHTML=(late?`⏰ <b>Votre course était à ${esc(c.heure)}.</b><br>Êtes-vous en route ?`:`🕒 <b>Course à ${esc(c.heure)}</b> (dans ${Math.ceil(-m)} min).<br>Quand vous partez chercher le client, touchez :`)+`<button type="button" id="rapOk">🚗 ${late?'Oui, je suis en route':'Je suis en route vers le client'}</button>`;
   $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('route')};
   if(late&&(!rappelEtape.v||Date.now()-rappelEtape.v>60000)){rappelEtape.v=Date.now();try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(x){}}
 }
