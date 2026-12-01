@@ -661,20 +661,26 @@ function pcDraw(){
     h+=`<div class="pc-it"><span class="ic ${r.paye.par==='A'?'A':'B'}">${esc(r.paye.par||'?')}</span><span><span class="t">${esc(r.chauffeurNom||'Chauffeur')}</span><div class="s">${esc(r.heure||'')} · ${esc(String(r.nom||'').replace(/^🏨\s*/,''))} · ${esc(tr)}</div></span><span class="m">${eur(mt(r))}</span></div>`});
   $('pcList').innerHTML=h;
 }
-$('pcOpen').onclick=()=>{if(!user){toast('Connecte-toi d\'abord dans Frais communs');$('dFC').hidden=false;return}pcD=today();$('dPC').hidden=false;pcDraw()};
+$('pcOpen').onclick=()=>{pdfLib().catch(()=>{});if(!user){toast('Connecte-toi d\'abord dans Frais communs');$('dFC').hidden=false;return}pcD=today();$('dPC').hidden=false;pcDraw()};
 $('pcClose').onclick=()=>$('dPC').hidden=true;
 /* 📄 Export PDF des courses de la période (pour les comptes) : page blanche imprimée → « Enregistrer en PDF » / Partager */
+const pdfCharge=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>{x.remove();ko(new Error('chargement'))};document.head.appendChild(x)});
+let pdfLibP=null;const pdfLib=()=>pdfLibP||(pdfLibP=(async()=>{if(!window.jspdf)await pdfCharge('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await pdfCharge('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')})().catch(e=>{pdfLibP=null;throw e}));
+let pdfEnAttente=null; // PDF prêt mais l'iPhone a refusé le partage (geste trop ancien) : 2e toucher = partage
+const pdfPartager=async f=>{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Courses chauffeurs'});return}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
 $('pcPdf').onclick=async()=>{
+  const b=$('pcPdf');
+  if(pdfEnAttente){const f=pdfEnAttente;pdfEnAttente=null;b.textContent='📄 Exporter en PDF';try{await pdfPartager(f)}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible : '+(e.name||'erreur'))}return}
   /* Vrai fichier PDF (jsPDF) puis feuille de partage iPhone : window.print() ne marche pas dans l'appli installée */
   const [du,au]=pcBornes(),mt=r=>Math.round((Number(r.paye&&r.paye.montant)||0)*100)/100,payee=r=>r.paye&&Number(r.paye.montant)>0;
   const vu={},L=[];[...pcAll,...pcTg].forEach(r=>{if(!r||vu[r.id]||r.statut==='annulée'||!(r.date>=du&&r.date<=au))return;vu[r.id]=1;L.push(r)});
   L.sort((a,b)=>((a.date||'')+(a.heure||'')).localeCompare((b.date||'')+(b.heure||'')));
   if(!L.length){toast('Aucune course sur cette période');return}
-  const b=$('pcPdf'),lbl=b.textContent;b.disabled=true;b.textContent='⏳ Préparation du PDF…';
+  const lbl='📄 Exporter en PDF';b.disabled=true;b.textContent='⏳ Préparation du PDF…';let fini=false;
   try{
-    const charge=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=()=>ko(new Error('chargement'));document.head.appendChild(x)});
-    if(!window.jspdf)await charge('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-    if(!(window.jspdf&&window.jspdf.jsPDF.API.autoTable))await charge('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+    await pdfLib();
     const T=v=>String(v??'').replace(/[  ]/g,' ').replace(/→/g,'>').replace(/[^\x20-\x7E -ÿ€’–—]/g,'').trim();
     const E=n=>T(eur(n));
     const tarif=r=>payee(r)?mt(r):(Number(String(r.prixChauffeur||'').replace(',','.'))||0);
@@ -703,10 +709,9 @@ $('pcPdf').onclick=async()=>{
     doc.autoTable({...st,startY:y+2,body:[[T(nomL('A')),E(sm('A'))],[T(nomL('B')),E(sm('B'))],['Total payé',E(tP)]],columnStyles:{1:{halign:'right'}},
       didParseCell:d=>{if(d.row.index===2)d.cell.styles.fontStyle='bold'}});
     const nomF='courses-chauffeurs-'+du+(au!==du?'_'+au:'')+'.pdf',blob=doc.output('blob'),f=new File([blob],nomF,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Courses chauffeurs'})}catch(e){if(e&&e.name!=='AbortError')throw e}}
-    else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nomF;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-  }catch(e){console.error(e);toast(e&&e.message==='chargement'?'Pas de connexion internet pour créer le PDF':'Le PDF n\'a pas pu être créé, réessaie')}
-  finally{b.disabled=false;b.textContent=lbl}
+    try{await pdfPartager(f)}catch(e){if(e&&e.name==='NotAllowedError'){pdfEnAttente=f;fini=true;b.disabled=false;b.textContent='📤 PDF prêt – toucher pour partager';return}if(!e||e.name!=='AbortError')throw e}
+  }catch(e){console.error(e);toast(e&&e.message==='chargement'?'Pas de connexion internet pour créer le PDF':'PDF impossible : '+((e&&(e.name||e.message))||'erreur'))}
+  finally{if(!fini){b.disabled=false;b.textContent=lbl}}
 };
 // Numéro du chauffeur repris de la liste « Chauffeurs » du tableau de bord
 // 🧾 Message au chauffeur (vouvoiement) : facture + lien de paiement, toutes ses courses non payées de la période
