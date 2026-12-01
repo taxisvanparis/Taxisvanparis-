@@ -148,6 +148,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
 .etaB{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:12px;padding:13px;border-radius:14px;border:1.5px dashed var(--gold);background:transparent;color:inherit;font-family:inherit;font-size:16px;font-weight:700}.etaB small{opacity:.7;font-weight:600;text-decoration:underline}
 .etaC{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(212,178,94,.14);font-size:17px;font-weight:800;text-align:center}#rapEt.soon{background:#8a6a14}#rapEt.late{background:#b3261e;animation:rapP 1.6s ease-in-out infinite}
 #rapEt button{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:800;font-size:17px;background:#fff;color:#1a1408}
+#rapEt button.b2{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.85)}
 @keyframes rapP{50%{box-shadow:0 0 0 6px rgba(179,38,30,.35)}}@media (prefers-reduced-motion:reduce){#rapEt.late{animation:none}}
 </style>
 </head>
@@ -715,6 +716,7 @@ async function enregistrerEta(ms){
 }
 function choisirEta(){heurePrecise()}
 function heurePrecise(){
+  {const rb=$('rapEt');if(rb)rb.hidden=true}
   /* Heure française 24 h quel que soit le réglage du téléphone : deux listes heures / minutes */
   const s=document.createElement('div');s.className='sheet';const d=new Date(Date.now()+15*60000),z=n=>String(n).padStart(2,'0');
   const op=(n,v)=>Array.from({length:n},(_,i)=>`<option value="${i}"${i===v?' selected':''}>${z(i)}</option>`).join('');
@@ -727,14 +729,23 @@ function heurePrecise(){
 }
 /* ⏰ Rappel chauffeur : 15 min avant l'heure si aucune étape, puis alerte qui vibre chaque minute une fois l'heure passée */
 function rappelEtape(){
-  let b=$('rapEt');const c=(info&&info.course)||{},e=etapeCour();
+  let b=$('rapEt');const c=(info&&info.course)||{},e=etapeCour(),es=(info&&info.etapes)||{},eta=typeof es.eta_ch==='number'?es.eta_ch:0;
   const t=new Date((c.date||'')+'T'+(c.heure||'')+':00').getTime(),m=(Date.now()-t)/60000;
-  if(!CHAUF||VUE||e||!isFinite(m)||m<-15||m>240){if(b)b.hidden=true;return}
+  const avant=!e&&m>=-15&&m<0;                                   // bientôt l'heure, pas encore parti
+  const retard=(e===''||e==='route')&&m>=0&&m<=240&&!(e==='route'&&eta>Date.now()); // heure passée, pas sur place, pas d'heure prévue à venir
+  if(!CHAUF||VUE||!isFinite(m)||!(avant||retard)||document.getElementById('etaH')||Date.now()-(rappelEtape.p||0)<3000){if(b)b.hidden=true;return} // pas par-dessus le réglage de l'heure
   if(!b){b=document.createElement('div');b.id='rapEt';b.setAttribute('role','alert');document.body.appendChild(b)}
-  const late=m>=0;b.hidden=false;b.className=late?'late':'soon';
-  b.innerHTML=(late?`⏰ <b>Votre course était à ${esc(c.heure)}.</b><br>Êtes-vous en route ?`:`🕒 <b>Course à ${esc(c.heure)}</b> (dans ${Math.ceil(-m)} min).<br>Quand vous partez chercher le client, touchez :`)+`<button type="button" id="rapOk">🚗 ${late?'Oui, je suis en route':'Je suis en route vers le client'}</button>`;
-  $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('route')};
-  if(late&&(!rappelEtape.v||Date.now()-rappelEtape.v>60000)){rappelEtape.v=Date.now();try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(x){}}
+  b.hidden=false;b.className=retard?'late':'soon';
+  const fr=x=>new Date(x).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(avant){
+    b.innerHTML=`🕒 <b>Course à ${esc(c.heure)}</b> (dans ${Math.ceil(-m)} min).<br>Quand vous partez chercher le client, touchez :<button type="button" id="rapOk">🚗 Je suis en route vers le client</button>`;
+    $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('route')};
+  }else{
+    b.innerHTML=(e==='route'&&eta?`⏰ <b>Votre heure d'arrivée prévue (${fr(eta)}) est passée.</b>`:`⏰ <b>C'est l'heure de la course (${esc(c.heure)}).</b>`)+`<br>Êtes-vous sur place ?<button type="button" id="rapOk">📍 Oui, je suis sur place</button><button type="button" id="rapEta" class="b2">🕒 Non : donner mon heure d'arrivée</button>`;
+    $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('place')};
+    $('rapEta').onclick=()=>{b.hidden=true;rappelEtape.p=Date.now();if(etapeCour()==='')marquerEtape('route');else heurePrecise()};
+  }
+  if(retard&&(!rappelEtape.v||Date.now()-rappelEtape.v>60000)){rappelEtape.v=Date.now();try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(x){}}
 }
 setInterval(()=>{try{rappelEtape()}catch(e){}},20000);
 /* --- Chauffeur : écran toujours allumé pendant la mission --- */
