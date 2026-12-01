@@ -1638,6 +1638,8 @@ function anonymise(title,location){
   function chauffeurDe(r) {
     return chauffeursCache.find(c => (r.chauffeurUid && c.uid === r.chauffeurUid) || (r.chauffeurNom && c.nom === r.chauffeurNom)) || null;
   }
+  // Bloc du lien de suivi dans les messages chauffeur : bien séparé du lien Waze, impossible à rater
+  const blocSuivi = url => "━━━━━━━━━━━━━━━\n🔴 *LIEN DE SUIVI – À OUVRIR OBLIGATOIREMENT*\nPour faire le suivi de la course et pouvoir joindre le client.\n👇 *Touchez ce lien* 👇\n" + url + "\n━━━━━━━━━━━━━━━";
   function messageChauffeur(r) {
     const m = String(r.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     const jour = m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "date à préciser";
@@ -1814,7 +1816,7 @@ function anonymise(title,location){
     const info = () => { const el = document.getElementById("cc-info"); if (el) el.textContent = !avecLien() ? (ch && ch.suivi === false ? "Ce chauffeur est réglé sans lien de suivi." : "Message envoyé sans lien.") : urlCh ? "🔗 Le message au chauffeur contient déjà son lien de suivi." : ""; };
     const maj = () => {
       document.getElementById("cc-grp").href = waLink(shareMessage(Object.assign({}, base, { prixCh: document.getElementById("cc-prix").value.trim() })));
-      const m0 = messageChauffeur(r), m = avecLien() && urlCh && !m0.includes(urlCh) ? m0 + "\n\nMerci d'ouvrir ce lien et de faire le suivi :\n" + urlCh : m0;
+      const m0 = messageChauffeur(r), m = avecLien() && urlCh && !m0.includes(urlCh) ? m0 + "\n\n" + blocSuivi(urlCh) : m0;
       info();
       document.getElementById("cc-wa").href = "https://wa.me/" + n + "?text=" + encodeURIComponent(m);
       document.getElementById("cc-sms").href = "sms:" + (ch && n ? "+" + n : "") + (ios ? "&" : "?") + "body=" + encodeURIComponent(m);
@@ -1936,7 +1938,7 @@ function anonymise(title,location){
     // Envoi au chauffeur : la course + son lien (chat traduit, appel masqué, mission)
     const ch = chauffeurDe(r), nc = ch ? waNumClient(ch.tel) : "", urlCh = url + "&d=1";
     let txtCh = ""; try { txtCh = messageChauffeur(r) || ""; } catch (e) {}
-    if (!(ch && ch.suivi === false) && !txtCh.includes(urlCh)) txtCh = (txtCh ? txtCh + "\n\n" : "") + "Merci d'ouvrir ce lien et de faire le suivi :\n" + urlCh;
+    if (!(ch && ch.suivi === false) && !txtCh.includes(urlCh)) txtCh = (txtCh ? txtCh + "\n\n" : "") + blocSuivi(urlCh);
     document.getElementById("mc-ch-nom").textContent = ch ? "· " + ch.nom + (nc ? "" : " (pas de numéro enregistré)") : "· aucun chauffeur assigné : tu choisis le contact";
     document.getElementById("mc-wa-ch").href = "https://wa.me/" + (nc || "") + "?text=" + encodeURIComponent(txtCh);
     document.getElementById("mc-sms-ch").href = "sms:" + (nc ? "+" + nc : "") + (ios ? "&" : "?") + "body=" + encodeURIComponent(txtCh);
@@ -3347,7 +3349,7 @@ function anonymise(title,location){
     if ((chauffeursCache.find(c => c.nom === nom) || {}).suivi === false) o = Object.assign({}, o, { lien: false });
     const L = ["🚖 *COURSE ATTRIBUÉE*", `Chauffeur : ${nom}`];
     rs.forEach((r, i) => L.push("", (rs.length > 1 ? (NUMS[i] || (i + 1) + ".") + " " : "") + messageChauffeur(r).replace(/^🚖 \*COURSE ATTRIBUÉE\*\n(Chauffeur : .*\n)?\n?/, "")
-      + (o.prix && r.prixChauffeur ? `\n💶 Prix : ${eurTxt(r.prixChauffeur)}` : "") + (o.lien && r.lienCourse ? `\nMerci d'ouvrir ce lien et de faire le suivi :\n${mcUrl(r.lienCourse)}&d=1` : "")));
+      + (o.prix && r.prixChauffeur ? `\n💶 Prix : ${eurTxt(r.prixChauffeur)}` : "") + (o.lien && r.lienCourse ? "\n\n" + blocSuivi(mcUrl(r.lienCourse) + "&d=1") : "")));
     return L.join("\n");
   }
   // Crée la page « Ma course » d'une course qui n'en a pas encore (comme le bouton Lien, avec le chauffeur choisi)
