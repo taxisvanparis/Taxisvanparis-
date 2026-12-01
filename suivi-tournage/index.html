@@ -39,6 +39,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:24px;ma
 .ove{padding:0 16px 10px;font-weight:700;color:var(--bl)}
 #mapT{flex:1;min-height:300px}
 .msg{padding:30px 10px;text-align:center;color:var(--mu)}
+.etaP{margin:8px 0 0;font-size:14px;color:#3d6b2b}.etaP b{font-weight:800}
 </style></head>
 <body><div class="wrap">
   <div class="top"><b>TAXIS VAN PARIS</b><span class="live"><i></i>En direct</span></div>
@@ -114,6 +115,7 @@ async function charger() {
         <div class="trj">${esc(String(c.dep || "").split(",")[0])} → ${esc(String(c.arr || "").split(",")[0])}</div>
         <div class="bar">${bars}</div>
         <div class="hrs">${NOMS.map(([k, n]) => { const h = heureDe((g.etapes || {})[k]) || (k === "fin" ? heureDe((g.etapes || {}).fin_c) : ""); return `<span class="${h ? "" : "off"}">${n}<b>${h || "—"}</b></span>`; }).join("")}</div>
+        ${e === "route" && typeof (g.etapes || {}).eta_ch === "number" ? `<div class="etaP">🕒 Arrivée prévue vers <b>${new Date(g.etapes.eta_ch).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</b></div>` : ""}
         ${carte ? `<div class="pos"><div class="eta" data-eta="${esc(code)}">${esc(texteEta(e, null))}</div><button type="button" class="bmap" data-carte="${esc(code)}">🗺️ Voir le chauffeur sur la carte</button></div>` : ""}
         <div class="l3"><span>${esc(veh)}</span>${v.plaque ? `<span class="plate">${esc(String(v.plaque).toUpperCase())}</span>` : ""}</div>
       </div>`;

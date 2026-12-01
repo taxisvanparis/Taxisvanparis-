@@ -2406,6 +2406,7 @@ function anonymise(title,location){
       } else if (e.etape === "route" || e.etape === "place") chips.push(`<span class="ec-chip warn">📡 pas de position (page chauffeur fermée ?)</span>`);
       if (e.etape === "place" && tC("place")) { const m = Math.floor((Date.now() - tC("place")) / 60000); chips.push(`<span class="ec-chip ${m >= 20 ? "bad" : m >= 10 ? "warn" : ""}">⏱ attente ${m} min</span>`); }
       if ("client_ici" in E && e.etape !== "bord" && e.etape !== "fin") chips.push(`<span class="ec-chip ok">👤 client au RDV · ${etHm(E.client_ici)}</span>`);
+      if (e.etape === "route" && typeof E.eta_ch === "number") chips.push(`<span class="ec-chip ok">🕒 arrivée prévue ${new Date(E.eta_ch).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>`);
       if (e.etape === "route") { const tp = ecHeure(r); if (tp && Date.now() > tp + 5 * 60000) chips.push(`<span class="ec-chip bad">⚠️ ${Math.round((Date.now() - tp) / 60000)} min de retard sur l'heure prévue</span>`); }
       const alerte = chips.some(c => c.includes('class="ec-chip bad"'));
       return `<div class="ec${e.etape === "fin" ? " fin" : ""}${alerte ? " alerte" : ""}"><div class="h"><b>${esc(r.heure || "—")}</b><span>${esc(r.nom || "Client")}</span></div>`
