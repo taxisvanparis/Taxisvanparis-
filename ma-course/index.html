@@ -704,21 +704,26 @@ function rendreEta(){
   const b=$('etaCh');if(!b)return;const es=(info&&info.etapes)||{},cur=etapeCour(),eta=typeof es.eta_ch==='number'?es.eta_ch:0;
   if(CHAUF){
     if(cur&&cur!=='route'){b.innerHTML='';return}
-    b.innerHTML=`<button type="button" class="etaB">${eta?`🕒 Arrivée prévue sur place : <b>${hm(eta)}</b><small>Modifier</small>`:`🕒 Indiquer mon heure d'arrivée sur place`}</button>`;
+    b.innerHTML=`<button type="button" class="etaB">${eta?`🕒 Arrivée prévue sur place : <b>${new Date(eta).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b><small>Modifier</small>`:`🕒 Indiquer mon heure d'arrivée sur place`}</button>`;
     b.querySelector('button').onclick=choisirEta;return;
   }
   b.innerHTML=cur==='route'&&eta&&eta>Date.now()-30*60000?`<div class="etaC">🕒 ${esc((ETA_TX[TK(L)]||ETA_TX.en).replace('{h}',hm(eta)))}</div>`:'';
 }
 async function enregistrerEta(ms){
   info.etapes=Object.assign({},info.etapes,{eta_ch:ms});rendreEta();
-  try{await setDoc(doc(db,'trad_g',code),{etapes:{eta_ch:ms},t:serverTimestamp()},{merge:true});toast('🕒 Arrivée prévue à '+hm(ms)+' : le client est informé')}catch(e){toast('Heure non enregistrée, réessayez')}
+  try{await setDoc(doc(db,'trad_g',code),{etapes:{eta_ch:ms},t:serverTimestamp()},{merge:true});toast('🕒 Arrivée prévue à '+new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' : le client est informé')}catch(e){toast('Heure non enregistrée, réessayez')}
 }
 function choisirEta(){heurePrecise()}
 function heurePrecise(){
-  const s=document.createElement('div');s.className='sheet';const d=new Date(Date.now()+15*60000);
-  s.innerHTML=`<div class="in"><h3>🕒 Heure d'arrivée sur place</h3><p class="sub" style="text-align:center;margin:0 0 10px">Le client et Taxis Van Paris verront cette heure.</p><input type="time" id="etaIn" value="${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}" style="display:block;width:100%;box-sizing:border-box;font:inherit;font-size:28px;font-weight:800;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--line);margin:4px 0 12px;background:transparent;color:inherit"><div class="fl"><button type="button" id="etaOk">✅ Valider</button><button type="button" id="etaNo">Annuler</button></div></div>`;
+  /* Heure française 24 h quel que soit le réglage du téléphone : deux listes heures / minutes */
+  const s=document.createElement('div');s.className='sheet';const d=new Date(Date.now()+15*60000),z=n=>String(n).padStart(2,'0');
+  const op=(n,v)=>Array.from({length:n},(_,i)=>`<option value="${i}"${i===v?' selected':''}>${z(i)}</option>`).join('');
+  const st='font:inherit;font-size:34px;font-weight:800;text-align:center;padding:10px 6px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;-webkit-appearance:none;appearance:none;width:110px';
+  s.innerHTML=`<div class="in"><h3>🕒 Heure d'arrivée sur place</h3><p class="sub" style="text-align:center;margin:0 0 10px">Le client et Taxis Van Paris verront cette heure.</p>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 14px"><select id="etaH" aria-label="Heures" style="${st}">${op(24,d.getHours())}</select><b style="font-size:34px">h</b><select id="etaM" aria-label="Minutes" style="${st}">${op(60,d.getMinutes())}</select></div>
+    <div class="fl"><button type="button" id="etaOk">✅ Valider</button><button type="button" id="etaNo">Annuler</button></div></div>`;
   document.body.appendChild(s);s.onclick=e=>{if(e.target===s)s.remove()};$('etaNo').onclick=()=>s.remove();
-  $('etaOk').onclick=()=>{const v=$('etaIn').value;if(!/^\d\d:\d\d$/.test(v))return;const [h,m]=v.split(':').map(Number),t=new Date();t.setHours(h,m,0,0);if(t.getTime()<Date.now()-6*3600000)t.setDate(t.getDate()+1);s.remove();enregistrerEta(t.getTime())};
+  $('etaOk').onclick=()=>{const t=new Date();t.setHours(+$('etaH').value,+$('etaM').value,0,0);if(t.getTime()<Date.now()-6*3600000)t.setDate(t.getDate()+1);s.remove();enregistrerEta(t.getTime())};
 }
 /* ⏰ Rappel chauffeur : 15 min avant l'heure si aucune étape, puis alerte qui vibre chaque minute une fois l'heure passée */
 function rappelEtape(){
