@@ -143,6 +143,13 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
   .toast{background:#fff;color:var(--ink)}
   .eg button.next small{color:#3a2d10}
 }
+#rapEt{position:fixed;left:10px;right:10px;top:10px;z-index:60;border-radius:16px;padding:14px 16px;font-size:16px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.35);color:#fff}
+#rapEt[hidden]{display:none}
+.etaB{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;margin-top:12px;padding:13px;border-radius:14px;border:1.5px dashed var(--gold);background:transparent;color:inherit;font-family:inherit;font-size:16px;font-weight:700}.etaB small{opacity:.7;font-weight:600;text-decoration:underline}
+.etaC{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(212,178,94,.14);font-size:17px;font-weight:800;text-align:center}#rapEt.soon{background:#8a6a14}#rapEt.late{background:#b3261e;animation:rapP 1.6s ease-in-out infinite}
+#rapEt button{display:block;width:100%;margin-top:10px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:800;font-size:17px;background:#fff;color:#1a1408}
+#rapEt button.b2{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.85)}
+@keyframes rapP{50%{box-shadow:0 0 0 6px rgba(179,38,30,.35)}}@media (prefers-reduced-motion:reduce){#rapEt.late{animation:none}}
 </style>
 </head>
 <body>
@@ -169,6 +176,7 @@ h1{font-size:26px;line-height:1.15;margin:4px 0 4px;font-weight:800;letter-spaci
   <section class="card" id="cEtape"><h2 id="tEtape"></h2>
     <div class="cli" id="cliIci" hidden></div>
     <div id="etapes"></div>
+    <div id="etaCh"></div>
     <button type="button" class="b g ici" id="bIci" hidden></button><div class="iciok" id="iciOk" hidden></div>
     <div class="gpsbar" id="gpsBar" hidden><p id="gpsBarT"></p><button type="button" class="b g" id="bGps">📡 Activer ma position</button></div>
   </section>
@@ -582,7 +590,7 @@ $('fPhoto').onchange=async e=>{
   try{const pt=await positionUnique(),img=await photoTamponnee(f,pt);await setDoc(preuveRef(),{img,lat:pt?pt.lat:null,lng:pt?pt.lng:null,acc:pt?pt.acc:null,tPhoto:serverTimestamp()},{merge:true});toast('✅ Photo d\'arrivée enregistrée (heure + GPS)')}
   catch(err){toast(err&&err.code==='permission-denied'?'Photo bloquée : règle Firebase à ajouter':'Photo non enregistrée, réessayez')}
 };
-if(CHAUF){const mo=marquerEtape;marquerEtape=async function(k,ok){const deja=info&&info.etapes&&info.etapes[k];await mo(k,ok);gpsSuivi();if(k==='place'&&!deja)preuveArrivee()}}
+if(CHAUF){const mo=marquerEtape;marquerEtape=async function(k,ok){const deja=info&&info.etapes&&info.etapes[k];await mo(k,ok);gpsSuivi();if(k==='place'&&!deja)preuveArrivee();if(k==='route'&&!deja&&!VUE)setTimeout(choisirEta,400)}}
 $('bPhoto').onclick=()=>$('fPhoto').click();
 /* --- Chauffeur : problème → message WhatsApp à Taxis Van Paris avec la course et la position --- */
 function feuille(titre,txt,btns){
@@ -690,7 +698,56 @@ function contactClient(){
   h.style.display=(ouvert||String(info.telClient||'').trim())?'none':''; // numéro donné par Taxis Van Paris : le chauffeur peut joindre le client directement
   if(!$('app').hidden)$('dock').hidden=!ouvert;
 }
-{const rC=rendre;rendre=function(){rC();try{contactClient()}catch(e){}}}
+{const rC=rendre;rendre=function(){rC();try{contactClient()}catch(e){}try{rappelEtape()}catch(e){}try{rendreEta()}catch(e){}}}
+/* 🕒 Heure d'arrivée prévue sur place, donnée par le chauffeur (etapes.eta_ch) : visible par le client, la production et Taxis Van Paris */
+const ETA_TX={fr:'Arrivée prévue vers {h}',en:'Expected arrival around {h}',es:'Llegada prevista hacia las {h}',it:'Arrivo previsto verso le {h}',de:'Voraussichtliche Ankunft gegen {h}',pt:'Chegada prevista por volta das {h}',ar:'الوصول المتوقع حوالي {h}','zh-CN':'预计到达时间 {h}',ja:'到着予定 {h}',ru:'Ожидаемое прибытие около {h}'};
+function rendreEta(){
+  const b=$('etaCh');if(!b)return;const es=(info&&info.etapes)||{},cur=etapeCour(),eta=typeof es.eta_ch==='number'?es.eta_ch:0;
+  if(CHAUF){
+    if(cur&&cur!=='route'){b.innerHTML='';return}
+    b.innerHTML=`<button type="button" class="etaB">${eta?`🕒 Arrivée prévue sur place : <b>${new Date(eta).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</b><small>Modifier</small>`:`🕒 Indiquer mon heure d'arrivée sur place`}</button>`;
+    b.querySelector('button').onclick=choisirEta;return;
+  }
+  b.innerHTML=cur==='route'&&eta&&eta>Date.now()-30*60000?`<div class="etaC">🕒 ${esc((ETA_TX[TK(L)]||ETA_TX.en).replace('{h}',hm(eta)))}</div>`:'';
+}
+async function enregistrerEta(ms){
+  info.etapes=Object.assign({},info.etapes,{eta_ch:ms});rendreEta();
+  try{await setDoc(doc(db,'trad_g',code),{etapes:{eta_ch:ms},t:serverTimestamp()},{merge:true});toast('🕒 Arrivée prévue à '+new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' : le client est informé')}catch(e){toast('Heure non enregistrée, réessayez')}
+}
+function choisirEta(){heurePrecise()}
+function heurePrecise(){
+  {const rb=$('rapEt');if(rb)rb.hidden=true}
+  /* Heure française 24 h quel que soit le réglage du téléphone : deux listes heures / minutes */
+  const s=document.createElement('div');s.className='sheet';const d=new Date(Date.now()+15*60000),z=n=>String(n).padStart(2,'0');
+  const op=(n,v)=>Array.from({length:n},(_,i)=>`<option value="${i}"${i===v?' selected':''}>${z(i)}</option>`).join('');
+  const st='font:inherit;font-size:34px;font-weight:800;text-align:center;padding:10px 6px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;-webkit-appearance:none;appearance:none;width:110px';
+  s.innerHTML=`<div class="in"><h3>🕒 Heure d'arrivée sur place</h3><p class="sub" style="text-align:center;margin:0 0 10px">Le client et Taxis Van Paris verront cette heure.</p>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 14px"><select id="etaH" aria-label="Heures" style="${st}">${op(24,d.getHours())}</select><b style="font-size:34px">h</b><select id="etaM" aria-label="Minutes" style="${st}">${op(60,d.getMinutes())}</select></div>
+    <div class="fl"><button type="button" id="etaOk">✅ Valider</button><button type="button" id="etaNo">Annuler</button></div></div>`;
+  document.body.appendChild(s);s.onclick=e=>{if(e.target===s)s.remove()};$('etaNo').onclick=()=>s.remove();
+  $('etaOk').onclick=()=>{const t=new Date();t.setHours(+$('etaH').value,+$('etaM').value,0,0);if(t.getTime()<Date.now()-6*3600000)t.setDate(t.getDate()+1);s.remove();enregistrerEta(t.getTime())};
+}
+/* ⏰ Rappel chauffeur : 15 min avant l'heure si aucune étape, puis alerte qui vibre chaque minute une fois l'heure passée */
+function rappelEtape(){
+  let b=$('rapEt');const c=(info&&info.course)||{},e=etapeCour(),es=(info&&info.etapes)||{},eta=typeof es.eta_ch==='number'?es.eta_ch:0;
+  const t=new Date((c.date||'')+'T'+(c.heure||'')+':00').getTime(),m=(Date.now()-t)/60000;
+  const avant=!e&&m>=-15&&m<0;                                   // bientôt l'heure, pas encore parti
+  const retard=(e===''||e==='route')&&m>=0&&m<=240&&!(e==='route'&&eta>Date.now()); // heure passée, pas sur place, pas d'heure prévue à venir
+  if(!CHAUF||VUE||!isFinite(m)||!(avant||retard)||document.getElementById('etaH')||Date.now()-(rappelEtape.p||0)<3000){if(b)b.hidden=true;return} // pas par-dessus le réglage de l'heure
+  if(!b){b=document.createElement('div');b.id='rapEt';b.setAttribute('role','alert');document.body.appendChild(b)}
+  b.hidden=false;b.className=retard?'late':'soon';
+  const fr=x=>new Date(x).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(avant){
+    b.innerHTML=`🕒 <b>Course à ${esc(c.heure)}</b> (dans ${Math.ceil(-m)} min).<br>Quand vous partez chercher le client, touchez :<button type="button" id="rapOk">🚗 Je suis en route vers le client</button>`;
+    $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('route')};
+  }else{
+    b.innerHTML=(e==='route'&&eta?`⏰ <b>Votre heure d'arrivée prévue (${fr(eta)}) est passée.</b>`:`⏰ <b>C'est l'heure de la course (${esc(c.heure)}).</b>`)+`<br>Êtes-vous sur place ?<button type="button" id="rapOk">📍 Oui, je suis sur place</button><button type="button" id="rapEta" class="b2">🕒 Non : donner mon heure d'arrivée</button>`;
+    $('rapOk').onclick=()=>{b.hidden=true;marquerEtape('place')};
+    $('rapEta').onclick=()=>{b.hidden=true;rappelEtape.p=Date.now();if(etapeCour()==='')marquerEtape('route');else heurePrecise()};
+  }
+  if(retard&&(!rappelEtape.v||Date.now()-rappelEtape.v>60000)){rappelEtape.v=Date.now();try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(x){}}
+}
+setInterval(()=>{try{rappelEtape()}catch(e){}},20000);
 /* --- Chauffeur : écran toujours allumé pendant la mission --- */
 if(CHAUF){let wl=null;const garder=async()=>{try{if(etapeCour()==='fin'){if(wl&&!wl.released){wl.release();wl=null}return}if('wakeLock' in navigator&&document.visibilityState==='visible'&&(!wl||wl.released))wl=await navigator.wakeLock.request('screen')}catch(e){}};
   {const r9=rendre;rendre=function(){r9();garder();finChauffeur();try{factureChauffeur()}catch(e){}}}
