@@ -1469,14 +1469,31 @@ function anonymise(title,location){
     const f = ev.target.files && ev.target.files[0]; ev.target.value = ""; if (!f) return;
     toast("Préparation de l'image…", 8000);
     try {
-      const url = URL.createObjectURL(f), im = new Image(); im.src = url; await im.decode(); URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(f), im0 = new Image(); im0.src = url; await im0.decode(); URL.revokeObjectURL(url);
+      // Gros plan : on coupe les marges unies autour du logo (couleur des coins) pour qu'il remplisse l'écran de la tablette
+      let im = im0, fond = "#000000";
+      try {
+        const W = im0.naturalWidth, H = im0.naturalHeight, k0 = Math.min(1, 600 / Math.max(W, H)), w = Math.max(1, Math.round(W * k0)), h = Math.max(1, Math.round(H * k0));
+        const c0 = document.createElement("canvas"); c0.width = w; c0.height = h; const x0 = c0.getContext("2d"); x0.drawImage(im0, 0, 0, w, h);
+        const d = x0.getImageData(0, 0, w, h).data, px = (x, y) => { const i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+        const cs = [px(0, 0), px(w - 1, 0), px(0, h - 1), px(w - 1, h - 1)], bg = [0, 1, 2, 3].map(j => Math.round(cs.reduce((s, c) => s + c[j], 0) / 4));
+        const diff = c => Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]) + Math.abs(c[3] - bg[3]) > 60;
+        let x1 = w, y1 = h, x2 = -1, y2 = -1;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (diff(px(x, y))) { if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y; }
+        if (x2 > x1 && y2 > y1 && (x2 - x1 + 1) * (y2 - y1 + 1) < w * h * 0.9) {
+          const m = Math.round(Math.max(x2 - x1, y2 - y1) * 0.04), sx = Math.max(0, x1 - m) / k0, sy = Math.max(0, y1 - m) / k0, sw = (Math.min(w - 1, x2 + m) - Math.max(0, x1 - m) + 1) / k0, sh = (Math.min(h - 1, y2 + m) - Math.max(0, y1 - m) + 1) / k0;
+          const c1 = document.createElement("canvas"); c1.width = Math.round(sw); c1.height = Math.round(sh); c1.getContext("2d").drawImage(im0, sx, sy, sw, sh, 0, 0, c1.width, c1.height);
+          im = new Image(); im.src = c1.toDataURL("image/png"); await im.decode();
+        }
+        if (bg[3] > 200) fond = "#" + bg.slice(0, 3).map(v => v.toString(16).padStart(2, "0")).join("");
+      } catch (e) {}
       let max = 1600, q = 0.85, data = "";
       for (let i = 0; i < 8; i++) { const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
-        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext("2d"); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); const x = c.getContext("2d"); x.fillStyle = fond; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
         data = c.toDataURL("image/jpeg", q); if (data.length < 900000) break; max = Math.round(max * 0.8); q = Math.max(0.6, q - 0.05); }
       if (data.length >= 900000) { toast("Image trop lourde, essaie une autre", 6000); return; }
       toast("Envoi de l'image à la pancarte…", 8000);
-      await setDoc(doc(db, "pancarte", auth.currentUser.uid), { nom: "", ligne: "", img: data, ts: serverTimestamp() });
+      await setDoc(doc(db, "pancarte", auth.currentUser.uid), { nom: "", ligne: "", img: data, fond, ts: serverTimestamp() });
       toast("Image envoyée à la pancarte ✔", 5000);
     } catch (e) { toast("Échec envoi image : " + ((e && e.code) || (e && e.message) || "erreur"), 8000); }
   });
