@@ -1639,7 +1639,7 @@ function anonymise(title,location){
     return chauffeursCache.find(c => (r.chauffeurUid && c.uid === r.chauffeurUid) || (r.chauffeurNom && c.nom === r.chauffeurNom)) || null;
   }
   // Bloc du lien de suivi dans les messages chauffeur : bien séparé du lien Waze, impossible à rater
-  const blocSuivi = url => ["━━━━━━━━━━━━━━━", "🔴 *ÉTAPE OBLIGATOIRE*", "*Ouvrez votre lien de suivi avant de partir*", "👉 " + url, "✅ Indiquez En route, Sur place, Client à bord", "✅ Joignez le client depuis cette page", "━━━━━━━━━━━━━━━"].join("\n");
+  const blocSuivi = url => ["━━━━━━━━━━━━━━━", "🔴 *ÉTAPE OBLIGATOIRE*", "*Ouvrez votre lien de suivi avant de partir*", "👉 " + url, "✅ Indiquez En route, Sur place, Client à bord", "━━━━━━━━━━━━━━━"].join("\n");
   // Le lien de suivi passe en haut du message (juste sous « COURSE ATTRIBUÉE ») : c'est la première chose que voit le chauffeur, avant le lien Waze
   const avecSuivi = (m, url) => /\n\n/.test(m) ? m.replace(/\n\n/, "\n\n" + blocSuivi(url) + "\n\n") : m + "\n\n" + blocSuivi(url);
   function messageChauffeur(r) {
