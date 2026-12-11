@@ -186,7 +186,7 @@ function fit(){
   let taille=best();
   // Mode « bien visible » : le nom sur 2 lignes s'il y gagne en taille (ex. « M. » / « SISLEY »)
   const i=nom.trim().lastIndexOf(' ');
-  if(vis&&i>0){nameEl.style.whiteSpace='pre';nameEl.textContent=nom.trim().slice(0,i)+'\n'+nom.trim().slice(i+1);
+  if(i>0){nameEl.style.whiteSpace='pre';nameEl.textContent=nom.trim().slice(0,i)+'\n'+nom.trim().slice(i+1);
     const t2=best(); if(t2>taille*1.08){taille=t2;}else{nameEl.style.whiteSpace='nowrap';nameEl.textContent=nom;}}
   nameEl.style.fontSize=taille+'px';
 }
