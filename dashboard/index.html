@@ -2820,9 +2820,11 @@ function anonymise(title,location){
     if (!rows.length) return html + `<div class="tb-vide">${resaView === "confirmer" ? "Aucune course à confirmer." : resaView === "apayer" ? "Tous les chauffeurs sont payés 👍" : "Aucune course ici pour l'instant."}</div></div>`;
     let jour = null; const nbJour = {};
     rows.forEach(r => { nbJour[r.date || ""] = (nbJour[r.date || ""] || 0) + 1; });
+    let divPassee = false;
     rows.forEach(r => {
+      if (resaView === "avenir" && !divPassee && rows.some(x => x === r) && passeDuJour(r)) { divPassee = true; html += `<div class="tb-day">Déjà passées aujourd'hui<span>en bas de liste</span></div>`; }
       if ((r.date || "") !== jour) { jour = r.date || ""; const n = nbJour[jour], jt = jourTitre(jour); html += `<div class="tb-day">${esc(jt.charAt(0).toUpperCase() + jt.slice(1))}<span>${n} course${n > 1 ? "s" : ""}</span></div>`; }
-      const [st, cl] = statutTb(r), passe = groupOf(r) !== 0;
+      const [st, cl] = statutTb(r), passe = groupOf(r) !== 0 || (resaView === "avenir" && passeDuJour(r));
       html += `<button type="button" class="tb-row" data-fiche="${esc(r.id)}"><span class="tb-t${passe ? " dim" : ""}">${esc(r.heure || "—")}</span><span class="tb-rc"><span class="tb-nm"><b>${estNouvelle(r) ? "🆕 " : ""}${esc(r.nom || "—")}</b>${srcTb(r).replace(/>(\S+)\s[^<]*</, (m, e) => ">" + e + "<")}${r.tournage ? `<i class="tb-src tg" title="Tournage">🎬</i>` : ""}</span><span class="tb-rt"><i></i><span class="tb-lieu">${lieuListe(r.dep)}</span><i class="f"></i><span class="tb-lieu">${lieuListe(r.arr)}</span></span>${arretsDe(r) ? `<span class="tb-dp">🛑 ${arretsDe(r).length} déposes : ${esc(arretsDe(r).map(a => a.nom || lieuCourt(a.adr)).join(" → "))}</span>` : ""}</span><span class="tb-s ${cl}">${st}${chTb(r)}${prixChTb(r)}${payTb(r)}</span></button>`;
     });
     return html + `</div>`;
@@ -3016,7 +3018,14 @@ function anonymise(title,location){
     document.getElementById("resa-cal-all").innerHTML = aVenir.length ? calLink(aVenir, "📅 Tout ajouter au calendrier", "cal-btn cal-all") : "";
     const key = r => (r.date || "9999-12-31") + " " + (r.heure || "00:00");
     let rows;
-    if (resaView === "avenir") rows = reservationsCache.filter(r => groupOf(r) === 0 && r.statut !== "annulée").sort((a, b) => key(a).localeCompare(key(b)));
+    // Aperçu : courses à venir d'abord ; celles du jour déjà passées en bas
+    const maintenantHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    const passeDuJour = r => r.date === todayStr() && (r.heure || "00:00") < maintenantHM();
+    if (resaView === "avenir") {
+      const av = reservationsCache.filter(r => groupOf(r) === 0 && r.statut !== "annulée");
+      rows = av.filter(r => !passeDuJour(r)).sort((a, b) => key(a).localeCompare(key(b)))
+        .concat(av.filter(passeDuJour).sort((a, b) => key(b).localeCompare(key(a))));
+    }
     else if (resaView === "confirmer") rows = reservationsCache.filter(r => r.statut === "en attente").sort((a, b) => key(a).localeCompare(key(b)));
     else if (resaView === "passees") rows = reservationsCache.filter(r => groupOf(r) !== 0).sort((a, b) => key(b).localeCompare(key(a)));
     else if (resaView === "apayer") rows = reservationsCache.filter(r => r.statut !== "annulée" && r.chauffeurNom && !(r.paye && r.paye.par) && (r.date || "") <= todayStr()).sort((a, b) => key(b).localeCompare(key(a)));
