@@ -2535,7 +2535,11 @@ function anonymise(title,location){
       const ne = b.getNorthEast(), sw = b.getSouthWest(), petit = Math.abs(ne.lat() - sw.lat()) < 0.004 && Math.abs(ne.lng() - sw.lng()) < 0.006;
       if (petit) { ecMap.setCenter(b.getCenter()); ecMap.setZoom(15); }
       else { ecMap.fitBounds(b, 50); g.event.addListenerOnce(ecMap, "idle", () => { if (ecMap.getZoom() > 15) ecMap.setZoom(15); }); } }
-    document.getElementById("ec-leg").innerHTML = pts.map(r => `<span class="ec-chip">🚖 ${esc(r.chauffeurNom || "Chauffeur")} · ${esc(r.nom || "client")} · ${ETAPES[etapesCache[r.lienCourse].etape][1]}</span>`).join("");
+    // heure de la dernière position reçue : grise/orange si elle date (page « Ma course » du chauffeur fermée ou en arrière-plan)
+    const ecAge = p => { if (!p || !p.t) return ["", ""]; const m = Math.floor((Date.now() - p.t) / 60000), h = new Date(p.t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      return m < 1 ? ["📡 en direct", "ok"] : ["📡 " + h + " (il y a " + (m < 60 ? m + " min" : dureeTxt(m)) + ")", m >= 3 ? "warn" : "ok"]; };
+    pts.forEach(r => { const a = ecAge(ecPos[r.lienCourse]); if (ecMk[r.lienCourse]) ecMk[r.lienCourse].setTitle((r.chauffeurNom || "Chauffeur") + " → " + (r.nom || "client") + (a[0] ? " · " + a[0].replace("📡 ", "position ") : "")); });
+    document.getElementById("ec-leg").innerHTML = pts.map(r => { const a = ecAge(ecPos[r.lienCourse]); return `<span class="ec-chip ${a[1]}">🚖 ${esc(r.chauffeurNom || "Chauffeur")} · ${esc(r.nom || "client")} · ${ETAPES[etapesCache[r.lienCourse].etape][1]}${a[0] ? " · " + a[0] : ""}</span>`; }).join("");
   }
   // Courses à surveiller : dans moins de 45 min et le chauffeur n'est pas encore « En route »
   function ecSurveiller() {
