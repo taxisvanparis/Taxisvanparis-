@@ -748,8 +748,13 @@ function telCh(nom){return pcCh[String(nom||'').trim().toLowerCase()]||''}
 function telLien(t){let d=String(t||'').replace(/[^\d+]/g,'');if(!d)return null;if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+33'+d.slice(1);if(!d.startsWith('+'))d='+'+d;const w=d.slice(1);return w.length>=9?{tel:d,wa:w}:null}
 async function voirFacture(code){
   const f=pcFac[code]||{},o=document.createElement('div');o.className='fac-ov';
-  o.innerHTML=`<div class="fac-bar"><span><b>📄 Facture</b><small>${esc(f.chauffeur||'Chauffeur')}${f.plaque?' · '+esc(f.plaque):''} · ${esc(f.course&&f.course.date?dShort(f.course.date):'')} ${esc(f.course&&f.course.heure||'')}</small></span><button type="button">Fermer</button></div><div class="fac-im"><p class="mut">Chargement…</p></div>`;
+  o.innerHTML=`<div class="fac-bar"><span><b>📄 Facture</b><small>${esc(f.chauffeur||'Chauffeur')}${f.plaque?' · '+esc(f.plaque):''} · ${esc(f.course&&f.course.date?dShort(f.course.date):'')} ${esc(f.course&&f.course.heure||'')}</small></span><span style="display:flex;gap:8px;align-items:center"><button type="button" class="fac-sh">📤 Partager</button><button type="button">Fermer</button></span></div><div class="fac-im"><p class="mut">Chargement…</p></div>`;
   document.body.appendChild(o);o.querySelector('button').onclick=()=>o.remove();
+  o.querySelector('.fac-sh').onclick=async()=>{const im=o.querySelector('.fac-im img');if(!im||!im.src){toast("Pas encore de photo à partager");return}
+    try{const blob=await (await fetch(im.src)).blob();const file=new File([blob],'facture-'+code+'.jpg',{type:blob.type||'image/jpeg'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Facture'})}
+      else{toast("Partage indisponible ici : fais une capture d'écran de la photo",5000)}}
+    catch(e){if(!e||e.name!=='AbortError')toast('Partage impossible, réessaie',4000)}};
   try{const s=await getDoc(doc(db,'factures_chauffeurs_img',code)),src=s.exists()?s.data().img:(f.mini||'');
     o.querySelector('.fac-im').innerHTML=src?'<img alt="Facture">':'<p class="mut">Photo introuvable.</p>';if(src)o.querySelector('.fac-im img').src=src}
   catch(err){o.querySelector('.fac-im').innerHTML='<p class="mut">Impossible d\'ouvrir la photo (connexion ou règle Firebase).</p>'}
