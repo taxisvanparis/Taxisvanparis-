@@ -836,6 +836,7 @@
       <div class="field"><label>E-mail du client (facultatif)</label><input id="f-email" type="email" autocomplete="off" inputmode="email"></div>
       <div class="field ac-field"><label>Départ <button type="button" class="mic-mini" data-for="f-dep" aria-label="Dicter le départ">🎤</button></label><input id="f-dep" type="text" autocomplete="off"><div class="ac-l" id="ac-f-dep" hidden></div></div>
       <div class="field ac-field"><label>Arrivée <button type="button" class="mic-mini" data-for="f-arr" aria-label="Dicter l'arrivée">🎤</button></label><input id="f-arr" type="text" autocomplete="off"><div class="ac-l" id="ac-f-arr" hidden></div></div>
+      <div class="field" style="grid-column:1/-1"><div id="f-arrets"></div><button type="button" id="f-arret-add" style="width:100%;padding:10px 12px;border:1px dashed var(--border);border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer">+ Ajouter un arrêt</button><small style="display:block;color:var(--muted);margin-top:4px">Arrêts entre le départ et l'arrivée (3 maximum), dans l'ordre.</small></div>
       <div class="field"><label>Date</label><input id="f-date" type="date"></div>
       <div class="field"><label>Heure</label><input id="f-heure" type="time"></div>
       <div class="field"><label>Passagers</label><input id="f-pax" type="number" min="1" value="1"></div>
@@ -3255,7 +3256,7 @@ function anonymise(title,location){
     { const b = document.getElementById("resa-lien-info"); if (b) b.hidden = true; }
     document.getElementById("resa-modal-title").textContent = "Nouvelle réservation";
     document.querySelector("#modal-reservation .dictee").style.display = "";
-    ["f-nom","f-tel","f-email","f-dep","f-arr","f-date","f-heure","f-prix","f-vol","f-dictee","f-note"].forEach(id => document.getElementById(id).value = "");
+    ["f-nom","f-tel","f-email","f-dep","f-arr","f-date","f-heure","f-prix","f-vol","f-dictee","f-note"].forEach(id => document.getElementById(id).value = ""); document.getElementById("f-arrets").innerHTML = "";
     document.getElementById("f-chauffeur").value = "";
     document.getElementById("f-pax").value = 1;
     document.getElementById("f-bag").value = 0;
@@ -3306,6 +3307,7 @@ function anonymise(title,location){
     box.hidden = false;
   }
   ["input", "change", "blur"].forEach(ev => { document.getElementById("f-tel").addEventListener(ev, cliConnu); document.getElementById("f-nom").addEventListener(ev, cliConnu); });
+  function addArretRow(v){const box=document.getElementById("f-arrets"); if(box.children.length>=3){toast("3 arrêts maximum",3000);return;}const d=document.createElement("div"); d.className="f-arret"; d.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:8px";d.innerHTML='<input class="f-arret-in" type="text" autocomplete="off" style="flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:inherit;font:inherit"><button type="button" aria-label="Supprimer cet arrêt" style="border:0;background:transparent;color:var(--muted);font-size:22px;cursor:pointer;padding:0 6px">×</button>';d.querySelector("input").value=v||""; d.querySelector("button").onclick=()=>{d.remove(); renumAr();}; box.appendChild(d); renumAr(); }  function renumAr(){ document.querySelectorAll("#f-arrets .f-arret-in").forEach((i,k)=>{ i.placeholder="Arrêt "+(k+1)+" — adresse"; }); }  function stopsSaisis(){ return [...document.querySelectorAll("#f-arrets .f-arret-in")].map(i=>i.value.trim()).filter(Boolean); }  document.getElementById("f-arret-add").addEventListener("click", ()=>{ addArretRow(""); const x=document.querySelectorAll("#f-arrets .f-arret-in"); if(x.length) x[x.length-1].focus(); });
   ["f-dep", "f-arr"].forEach(id => document.getElementById(id).addEventListener("focus", cliConnu));
   const rangClient = r => { const k = (r.date || "") + (r.heure || ""); return coursesClient(r.tel, r.nom, null).filter(x => ((x.date || "") + (x.heure || "")) <= k).length; };
   document.getElementById("btn-cancel-resa").addEventListener("click", () => document.getElementById("modal-reservation").classList.remove("shown"));
@@ -3335,6 +3337,10 @@ function anonymise(title,location){
     if (!data.nom || !data.date) { alert("Merci de renseigner au moins le nom du client et la date."); return; }
     const noteTxt = document.getElementById("f-note").value.trim();
     const dictee = document.getElementById("f-dictee").value.trim();
+    const arretsV = stopsSaisis();
+    if (arretsV.length && !data.arr) { alert("Renseigne l'arrivée finale avant d'ajouter des arrêts."); return; }
+    if (arretsV.length) data.arrets = [...arretsV.map(adr => ({ nom: "", adr })), { nom: "", adr: data.arr }];
+    else if (editingResaId) data.arrets = [];
     if (editingResaId) {
       // Modification : on garde le statut, la date de création et les infos hôtel d'origine
       delete data.statut; delete data.createdAt;
@@ -3417,7 +3423,7 @@ function anonymise(title,location){
     sh.hidden = false; ov.querySelector(".dp-fond").hidden = false;
     sh.innerHTML = `<div class="dp-sh-h"><b>💬 Confirmer à ${esc(dpConf)}</b><button type="button" class="dp-sh-x" data-dpfermer aria-label="Fermer">✕</button></div>
       <div class="dp-step">Langue du lien client</div><select id="dp-clilang" class="dp-sel" style="font:inherit;padding:8px;border-radius:10px;margin-bottom:8px"><option value="">Auto (langue du client)</option><option value="fr"${dpCliLang === "fr" ? " selected" : ""}>Français</option><option value="en"${dpCliLang === "en" ? " selected" : ""}>English</option></select>
-      <div class="dp-step">Courses à envoyer</div>${toutes.map(r => `<div class="dp-opt"><label style="display:flex;gap:8px;flex:1;align-items:center"><input type="checkbox" data-dpwasel="${esc(r.id)}"${dpNon.has(r.id) ? "" : " checked"}><span>${esc(r.heure || "—")} · ${dpNom(r)}<small>${dpTr(r).replace(/<\/?small>/g, " · ").replace(/<[^>]+>/g, "")}</small></span></label><button type="button" class="dp-qui" data-dpcli="${esc(r.id)}"${waNumClient(r.tel) ? "" : " disabled"} title="Envoyer le lien au client">📨 Client</button></div>`).join("")}
+      <div class="dp-step">Courses à envoyer</div>${toutes.map(r => `<div class="dp-opt"><label style="display:flex;gap:8px;flex:1;align-items:center"><input type="checkbox" data-dpwasel="${esc(r.id)}"${dpNon.has(r.id) ? "" : " checked"}><span>${esc(r.heure || "—")} · ${dpNom(r)}<small>${dpTr(r).replace(/<\/?small>/g, " · ").replace(/<[^>]+>/g, "")}</small></span></label><button type="button" class="dp-qui" data-dpcli="${esc(r.id)}"${waNumClient(r.tel) ? "" : " disabled"} title="Envoyer le lien au client">📨 Client</button><button type="button" class="dp-qui" data-dpone="${esc(r.id)}" title="Envoyer cette course seule, dans son propre message">💬 Seule</button></div>`).join("")}
       <label class="dp-opt"><input type="checkbox" data-dpopt="lien"${o.lien ? " checked" : ""}><span>🔗 Mettre le lien de la course<small>${nl === rs.length ? "une page par course (chat avec le client, sans son numéro)" : "les liens manquants seront créés automatiquement à l'envoi"}</small></span></label>
       <label class="dp-opt"><input type="checkbox" data-dpopt="prix"${o.prix ? " checked" : ""}${np ? "" : " disabled"}><span>💶 Mettre le prix<small>${np ? "prix chauffeur noté sur " + np + " course" + (np > 1 ? "s" : "") : "aucun prix chauffeur noté"}</small></span></label>
       <div class="dp-step">Aperçu</div><pre class="dp-prev">${esc(dpMsg(dpConf, rs.map(r => o.lien && !r.lienCourse ? Object.assign({}, r, { lienCourse: "…" }) : r), { lien: o.lien, prix: o.prix && np }))}</pre>
@@ -3562,6 +3568,15 @@ function anonymise(title,location){
         return;
       }
       if (t.dataset.dpwa) { dpConf = t.dataset.dpwa; dpNon.clear(); dpCliLang = ""; return dpConfSheet(); }
+      if (t.dataset.dpone) {
+        const r = dpCourses().find(x => x.id === t.dataset.dpone); if (!r) return;
+        const nom = dpConf, c = dpCh(nom), num = c && c.tel ? waNumClient(c.tel) : "", o = dpOpt();
+        const w = window.open("", "_blank");
+        const envoi = () => { const u = (num ? "https://wa.me/" + num : "https://wa.me/") + "?text=" + encodeURIComponent(dpMsg(nom, [r], o)); if (w) w.location.href = u; else window.open(u, "_blank"); };
+        if (o.lien && !r.lienCourse) dpCreerLien(r, nom, c && c.tel).then(envoi).catch(e => { console.error(e); if (w) w.close(); toast("⚠️ Lien pas créé", 4000); });
+        else envoi();
+        return;
+      }
       if (t.dataset.dpenvoi !== undefined) {
         const nom = dpConf, rs = dpCourses().filter(r => r.chauffeurNom === nom && !dpNon.has(r.id)), c = dpCh(nom), num = c && c.tel ? waNumClient(c.tel) : "", o = dpOpt();
         const manque = o.lien ? rs.filter(r => !r.lienCourse) : [];
@@ -3697,6 +3712,7 @@ td.h{font-weight:800;white-space:nowrap}td.t{color:#444;line-height:1.35}td.n{wh
       };
       if (b.deposes && b.deposes.length) {
         r.arrets = b.deposes.map(d => { const m = d.match(/^(.{1,40}?)\s+[—–-]\s+(.+)$/); return m ? { nom: m[1].trim(), adr: m[2].trim() } : { nom: "", adr: d }; });
+        if (r.arr && r.arrets[r.arrets.length - 1].adr !== r.arr) r.arrets.push({ nom: "", adr: r.arr });
         if (r.arrets.length < 2) { if (!r.arr) r.arr = r.arrets[0].adr; delete r.arrets; } else r.arr = r.arrets[r.arrets.length - 1].adr;
       }
       if (notes.length) r.note = notes.join(" · ");
@@ -3758,6 +3774,7 @@ td.h{font-weight:800;white-space:nowrap}td.t{color:#444;line-height:1.35}td.n{wh
     document.querySelector("#modal-reservation .dictee").style.display = "none";
     const set = (k, v) => { document.getElementById(k).value = v ?? ""; };
     set("f-nom", r.nom); set("f-tel", r.tel); set("f-email", r.email); set("f-dep", r.dep); set("f-arr", r.arr);
+    document.getElementById("f-arrets").innerHTML = ""; (arretsDe(r) || []).slice(0, -1).forEach(a => addArretRow(a.adr));
     set("f-date", /^\d{4}-\d{2}-\d{2}$/.test(r.date || "") ? r.date : "");
     set("f-heure", /^\d{2}:\d{2}$/.test(r.heure || "") ? r.heure : "");
     set("f-pax", parseInt(r.pax) || 1); set("f-bag", parseInt(r.bagages) || 0);
