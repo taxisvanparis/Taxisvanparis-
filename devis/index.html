@@ -36,7 +36,6 @@ dl{margin:0}dl div{display:flex;justify-content:space-between;gap:16px;padding:1
 dt{font-size:15.5px}dd{margin:0;font-weight:700;text-align:end}
 .choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}.choix p{grid-column:1/-1;margin:0;font-weight:700}
 .choix label{font-size:14px;color:var(--mut);display:grid;gap:5px;min-width:0}input{font:600 16px "DM Sans",sans-serif;height:48px;width:100%;min-width:0;border:1px solid #CDD2DC;border-radius:12px;background:#F4F5F8;padding:0 10px;color:var(--ink)}
-.err input:invalid{border-color:#B3261E;box-shadow:0 0 0 2px rgba(179,38,30,.15)}
 .prix{max-width:528px;margin:0 auto 10px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}.prix span{color:var(--mut);font-weight:600;font-size:15px}.prix strong{font:900 36px/1 var(--serif);direction:ltr;white-space:nowrap}
 ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}li{display:grid;grid-template-columns:22px 1fr;gap:8px}li::before{content:"✓";color:#1E7A46;font-weight:800}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:14px;padding:15px 8px;background:#fff;color:var(--ink);border:1px solid #CDD2DC}
@@ -47,6 +46,9 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
 @supports (-webkit-touch-callout:none){input[type=date]:invalid::before{content:"JJ/MM/AAAA";color:#7A8190;font-weight:400}input[type=time]:invalid::before{content:"--:--";color:#7A8190;font-weight:400}}
 .prix strong{font-variant-numeric:lining-nums}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h2{font:800 20px/1.25 var(--serif);margin:0 0 12px}#moi{display:grid;gap:12px;margin-bottom:10px}#moi label{display:grid;gap:5px;font-size:14px;color:var(--mut)}#coord small{color:var(--mut);font-size:13.5px}
+input[aria-invalid]{border-color:#B3261E;box-shadow:0 0 0 2px rgba(179,38,30,.16)}.ep{margin:0 0 10px;padding:13px 15px;border-radius:14px;background:#FBEAE9;color:#8C1D18;font-weight:600}#zerr:not(:has(>:not([hidden]))){display:none}
+.merci{text-align:center;border:2px solid #157F3D}.merci i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:#157F3D;color:#fff;font:800 28px/1 "DM Sans",sans-serif}.merci h2{font-size:26px;margin-bottom:8px}.merci p{margin:0 0 8px}.merci small{color:var(--mut)}.go:disabled{opacity:.65}
 .pied{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 0}
 </style>
 </head>
@@ -54,8 +56,11 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
 <div id="ok" hidden>
 <header class="hero" id="hero"><div><div class="brand">Taxis <span>Van</span> Paris</div><div><h1 id="h"></h1><div class="ref" id="ref"></div></div></div></header>
 <main>
+  <section class="card merci" id="merci" hidden role="status"><i>✓</i><h2 id="fh"></h2><p><b id="f1"></b></p><p id="f2"></p><small id="fr"></small></section>
   <section class="card"><div class="pt"><i></i><div><small id="ld"></small><b id="dep" dir="auto"></b></div></div><div class="pt"><i></i><div><small id="la"></small><b id="arr" dir="auto"></b></div></div><a class="map" id="map" target="_blank" rel="noopener"></a></section>
-  <section class="card"><dl id="dl"></dl><form class="choix" id="choix" hidden><p id="lc"></p><label><span id="lq"></span><input type="date" id="d" required></label><label><span id="lh"></span><input type="time" id="t" required></label></form></section>
+  <section class="card"><dl id="dl"></dl><form class="choix" id="choix" hidden novalidate><p id="lc"></p><label><span id="lq"></span><input type="date" id="d" required></label><label><span id="lh"></span><input type="time" id="t" required></label></form><form class="choix" id="choix2" hidden novalidate><p id="lc2"></p><label><span id="lq2"></span><input type="date" id="d2" required></label><label><span id="lh2"></span><input type="time" id="t2" required></label></form></section>
+  <section class="card" id="coord"><h2 id="lvc"></h2><form id="moi" novalidate><label><span id="lnm"></span><input id="nom" autocomplete="name" autocapitalize="words"></label><label><span id="ltl"></span><input id="tl" type="tel" inputmode="tel" autocomplete="tel" placeholder="+33 6 12 34 56 78" dir="ltr"></label><label><span id="lem"></span><input id="em" type="email" inputmode="email" autocomplete="email" autocapitalize="off" dir="ltr"></label><button hidden></button></form><small id="lpr"></small></section>
+  <div id="zerr"><p class="ep" id="err" role="alert" hidden></p><a class="btn" id="w5" target="_blank" rel="noopener" hidden></a></div>
   <section class="card"><ul id="inc"></ul></section>
   <div class="two"><a class="btn" id="tel" href="tel:+33667402005"></a><a class="btn" id="ask" target="_blank" rel="noopener"></a></div>
   <p class="pied"><a href="https://www.taxisvanparis.fr" style="color:inherit">taxisvanparis.fr</a> · <span dir="ltr">+33 6 67 40 20 05</span></p>
@@ -72,31 +77,74 @@ en:{h:n=>n?"Your quote, "+n:"Your quote",r:"Quote no. ",d:"From",a:"To",m:"🗺�
 es:{h:n=>n?"Su presupuesto, "+n:"Su presupuesto",r:"Presupuesto n.º ",d:"Salida",a:"Llegada",m:"🗺️ Ver el trayecto en el mapa",m1:"🗺️ Ver el lugar en el mapa",q:"Fecha",ret:"Vuelta",v:"Vehículo",V:"Van Mercedes Clase V",B:"Berlina",p:"Pasajeros",b:"Maletas",s:"Silla infantil",so:"Gratis",f:"Vuelo / tren",u:"Duración",hs:n=>n+" hora"+(n>1?"s":""),md:"Servicio por horas con chófer",x:"Precio todo incluido",rt:"ida y vuelta",c:"Elija la fecha y la hora",cq:"Fecha",ch:"Hora",i:["Pago a bordo, con tarjeta o en efectivo","Cancelación gratuita hasta 24 h antes","Recibimiento con cartel en el aeropuerto y seguimiento del vuelo"],tel:"📞 Llamar",ask:"💬 Una pregunta",go:"Confirmar mi reserva",ok:"Hola, confirmo mi reserva.",qu:"Hola, tengo una pregunta sobre mi presupuesto",at:"a las",loc:"es-ES",px:"Precio"},
 it:{h:n=>n?"Il suo preventivo, "+n:"Il suo preventivo",r:"Preventivo n. ",d:"Partenza",a:"Arrivo",m:"🗺️ Vedi il tragitto sulla mappa",m1:"🗺️ Vedi il luogo sulla mappa",q:"Data",ret:"Ritorno",v:"Veicolo",V:"Van Mercedes Classe V",B:"Berlina",p:"Passeggeri",b:"Valigie",s:"Seggiolino",so:"Gratuito",f:"Volo / treno",u:"Durata",hs:n=>n+(n>1?" ore":" ora"),md:"Servizio a disposizione con autista",x:"Prezzo tutto incluso",rt:"andata e ritorno",c:"Scelga la data e l'ora",cq:"Data",ch:"Ora",i:["Pagamento a bordo, con carta o in contanti","Cancellazione gratuita fino a 24 ore prima","Accoglienza con cartello in aeroporto e monitoraggio del volo"],tel:"📞 Chiamare",ask:"💬 Una domanda",go:"Confermare la prenotazione",ok:"Buongiorno, confermo la mia prenotazione.",qu:"Buongiorno, ho una domanda sul mio preventivo",at:"alle",loc:"it-IT",px:"Prezzo"},
 ar:{h:n=>n?"عرض السعر الخاص بكم، "+n:"عرض السعر الخاص بكم",r:"عرض رقم ",d:"الانطلاق",a:"الوصول",m:"🗺️ عرض المسار على الخريطة",m1:"🗺️ عرض المكان على الخريطة",q:"التاريخ",ret:"العودة",v:"السيارة",V:"فان مرسيدس V-Class",B:"سيارة سيدان",p:"الركاب",b:"الحقائب",s:"مقعد أطفال",so:"مجاني",f:"الرحلة / القطار",u:"المدة",hs:n=>n===1?"ساعة واحدة":n===2?"ساعتان":n+(n<=10?" ساعات":" ساعة"),md:"خدمة بالساعة مع سائق",x:"السعر شامل كل شيء",rt:"ذهاباً وإياباً",c:"اختاروا التاريخ والوقت",cq:"التاريخ",ch:"الوقت",i:["الدفع في السيارة بالبطاقة أو نقداً","إلغاء مجاني حتى 24 ساعة قبل الموعد","استقبال بلافتة في المطار ومتابعة رحلتكم"],tel:"📞 اتصال",ask:"💬 سؤال",go:"تأكيد الحجز",ok:"مرحباً، أؤكد حجزي.",qu:"مرحباً، لدي سؤال حول عرض السعر",at:"الساعة",loc:"ar-u-nu-latn",px:"السعر"}};
+const X={"fr": {"vc": "Vos coordonnées", "nm": "Nom", "tl": "Téléphone (avec indicatif)", "em": "E-mail", "emf": "E-mail (facultatif)", "pr": "Utilisées uniquement pour votre réservation.", "cr": "Choisissez la date et l'heure du retour", "env": "Envoi en cours…", "e1": "Indiquez votre nom.", "e2": "Vérifiez votre numéro de téléphone.", "e3": "Vérifiez votre adresse e-mail.", "e4": "Choisissez une date et une heure à venir.", "e5": "L'envoi n'a pas abouti. Réessayez, ou envoyez votre confirmation par WhatsApp :", "w5": "💬 Confirmer par WhatsApp", "h2": "Merci, c'est enregistré", "m1": "Votre réservation nous est bien parvenue.", "m2": "Un récapitulatif automatique vous est envoyé{o}. Nous vous confirmons la prise en charge dès que possible.", "oe": " par e-mail", "os": " par SMS", "ob": " par e-mail et par SMS", "wh": "💬 Nous écrire sur WhatsApp"}, "en": {"vc": "Your details", "nm": "Name", "tl": "Phone (with country code)", "em": "Email", "emf": "Email (optional)", "pr": "Used only for your booking.", "cr": "Choose the return date and time", "env": "Sending…", "e1": "Please enter your name.", "e2": "Please check your phone number.", "e3": "Please check your email address.", "e4": "Please choose a future date and time.", "e5": "Sending failed. Please try again, or confirm by WhatsApp:", "w5": "💬 Confirm by WhatsApp", "h2": "Thank you, we have it", "m1": "We have received your booking.", "m2": "An automatic summary is being sent to you{o}. We will confirm your pick-up as soon as possible.", "oe": " by email", "os": " by text message", "ob": " by email and text message", "wh": "💬 Message us on WhatsApp"}, "es": {"vc": "Sus datos", "nm": "Nombre", "tl": "Teléfono (con prefijo)", "em": "Correo electrónico", "emf": "Correo electrónico (opcional)", "pr": "Se usan solo para su reserva.", "cr": "Elija la fecha y la hora de vuelta", "env": "Enviando…", "e1": "Indique su nombre.", "e2": "Compruebe su número de teléfono.", "e3": "Compruebe su correo electrónico.", "e4": "Elija una fecha y una hora futuras.", "e5": "No se ha podido enviar. Inténtelo de nuevo o confirme por WhatsApp:", "w5": "💬 Confirmar por WhatsApp", "h2": "Gracias, ya está registrada", "m1": "Hemos recibido su reserva.", "m2": "Le enviamos un resumen automático{o}. Le confirmaremos la recogida lo antes posible.", "oe": " por correo electrónico", "os": " por SMS", "ob": " por correo electrónico y SMS", "wh": "💬 Escribirnos por WhatsApp"}, "it": {"vc": "I suoi dati", "nm": "Nome", "tl": "Telefono (con prefisso)", "em": "E-mail", "emf": "E-mail (facoltativa)", "pr": "Usati solo per la sua prenotazione.", "cr": "Scelga la data e l'ora del ritorno", "env": "Invio in corso…", "e1": "Indichi il suo nome.", "e2": "Controlli il numero di telefono.", "e3": "Controlli l'indirizzo e-mail.", "e4": "Scelga una data e un'ora future.", "e5": "Invio non riuscito. Riprovi oppure confermi via WhatsApp:", "w5": "💬 Confermare via WhatsApp", "h2": "Grazie, è registrata", "m1": "Abbiamo ricevuto la sua prenotazione.", "m2": "Le inviamo un riepilogo automatico{o}. Confermeremo la presa in carico appena possibile.", "oe": " via e-mail", "os": " via SMS", "ob": " via e-mail e SMS", "wh": "💬 Scriverci su WhatsApp"}, "ar": {"vc": "بياناتكم", "nm": "الاسم", "tl": "الهاتف (مع رمز البلد)", "em": "البريد الإلكتروني", "emf": "البريد الإلكتروني (اختياري)", "pr": "تُستخدم لحجزكم فقط.", "cr": "اختاروا تاريخ ووقت العودة", "env": "جارٍ الإرسال…", "e1": "يرجى إدخال الاسم.", "e2": "يرجى التحقق من رقم الهاتف.", "e3": "يرجى التحقق من البريد الإلكتروني.", "e4": "يرجى اختيار تاريخ ووقت قادمين.", "e5": "تعذر الإرسال. حاولوا مرة أخرى أو أكدوا عبر واتساب:", "w5": "💬 التأكيد عبر واتساب", "h2": "شكراً، تم تسجيل حجزكم", "m1": "لقد استلمنا حجزكم.", "m2": "سيصلكم ملخص تلقائي{o}. سنؤكد لكم موعد الانطلاق في أقرب وقت.", "oe": " عبر البريد الإلكتروني", "os": " عبر رسالة نصية", "ob": " عبر البريد الإلكتروني ورسالة نصية", "wh": "💬 راسلونا عبر واتساب"}};
 function lire(){try{const b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/"),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
   return Array.isArray(o)&&o.length>=17&&/^\d+([.,]\d{1,2})?$/.test(o[11])&&o[15]?o.map(x=>typeof x==="string"?x.slice(0,200):x):null}catch(e){return null}}
 const o=lire();if(!o){$("ko").hidden=false;return}
-const [lg,veh,pax,bag,siege,mode,hs,d1,h1,d2,h2,prix,ref,nom,vol,dep,arr]=o,l=T[lg]?lg:"fr",t=T[l],mad=mode===2,SG={fr:[["siège bébé","sièges bébé"],["rehausseur","rehausseurs"],"sans supplément"],en:[["baby seat","baby seats"],["booster seat","booster seats"],"free of charge"],es:[["silla de bebé","sillas de bebé"],["elevador","elevadores"],"sin suplemento"],it:[["seggiolino","seggiolini"],["rialzo","rialzi"],"senza supplemento"],ar:[["مقعد رضيع","مقعد رضيع"],["مقعد معزز","مقعد معزز"],"بدون رسوم إضافية"]},[sb,re]=String(siege).includes(".")?String(siege).split(".").map(n=>Math.min(9,+n||0)):[siege?1:0,0],ar=mode===1,iso=/^\d{4}-\d\d-\d\d$/;
+const [lg,veh,pax,bag,siege,mode,hs,d1,h1,d2,h2,prix,ref,nom,vol,dep,arr]=o,l=T[lg]?lg:"fr",t=T[l],mad=mode===2,SG={fr:[["siège bébé","sièges bébé"],["rehausseur","rehausseurs"],"sans supplément"],en:[["baby seat","baby seats"],["booster seat","booster seats"],"free of charge"],es:[["silla de bebé","sillas de bebé"],["elevador","elevadores"],"sin suplemento"],it:[["seggiolino","seggiolini"],["rialzo","rialzi"],"senza supplemento"],ar:[["مقعد رضيع","مقعد رضيع"],["مقعد معزز","مقعد معزز"],"بدون رسوم إضافية"]},[sb,re]=String(siege).includes(".")?String(siege).split(".").map(n=>Math.min(9,+n||0)):[siege?1:0,0],ar=mode===1,iso=/^\d{4}-\d\d-\d\d$/,x=X[l],passe=(d,h)=>new Date(d+"T"+h)<new Date();
 document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";document.title=t.h("")+" | Taxis Van Paris";
 const quand=(d,h)=>iso.test(d)?new Date(d+"T12:00").toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:""):"";
 const S=(i,x)=>$(i).textContent=x;$("hero").style.backgroundImage="url(../img/"+(veh==="V"?"van":"berline")+".jpg)";
 S("h",t.h(nom));S("ref",t.r+ref);S("ld",t.d);S("dep",dep);S("la",mad?t.md:t.a);S("arr",arr||t.hs(hs));S("map",mad?t.m1:t.m);
 const fr=/france/i;$("map").href=mad?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(dep):"https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(dep)+"&destination="+encodeURIComponent(arr);
-const L=[];const fixe=iso.test(d1)&&h1;if(fixe)L.push([t.q,quand(d1,h1)]);if(ar&&iso.test(d2))L.push([t.ret,quand(d2,h2)]);if(mad)L.push([t.u,t.hs(hs)]);
+const L=[];const fixe=iso.test(d1)&&h1&&!passe(d1,h1);if(fixe)L.push([t.q,quand(d1,h1)]);if(ar&&iso.test(d2))L.push([t.ret,quand(d2,h2)]);if(mad)L.push([t.u,t.hs(hs)]);
 L.push([t.v,veh==="V"?t.V:t.B],[t.p,pax]);if(bag)L.push([t.b,bag]);[sb,re].forEach((n,i)=>{if(n){const w=SG[l][i][n>1?1:0];L.push([w.charAt(0).toUpperCase()+w.slice(1),n+" · "+SG[l][2]])}});if(vol)L.push([t.f,vol]);
 L.forEach(([a,b])=>{const v=document.createElement("div"),x=document.createElement("dt"),y=document.createElement("dd");x.textContent=a;y.textContent=b;v.append(x,y);$("dl").append(v)});
-$("choix").hidden=!!fixe;S("lc",t.c);S("lq",t.cq);S("lh",t.ch);if(iso.test(d1))$("d").value=d1;if(h1)$("t").value=h1;
+$("choix").hidden=!!fixe;S("lc",t.c);S("lq",t.cq);S("lh",t.ch);if(iso.test(d1)&&!passe(d1,h1||"23:59"))$("d").value=d1;if(h1)$("t").value=h1;
+const fixe2=!ar||(iso.test(d2)&&h2);$("choix2").hidden=!!fixe2;S("lc2",x.cr);S("lq2",t.cq);S("lh2",t.ch);if(ar&&iso.test(d2))$("d2").value=d2;if(ar&&h2)$("t2").value=h2;
+S("lvc",x.vc);S("lnm",x.nm);S("ltl",x.tl);S("lpr",x.pr);$("nom").value=nom;
 const n=new Date();$("d").min=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
 S("lx",t.x+(ar?" · "+t.rt:mad?" · "+t.hs(hs):""));S("px",prix+" €");
 t.i.forEach(x=>{const e=document.createElement("li"),s=document.createElement("span");s.textContent=x;e.append(s);$("inc").append(e)});
 S("tel",t.tel);S("ask",t.ask);S("go",t.go);
 const lien=x=>"https://wa.me/"+WA+"?text="+encodeURIComponent(x);$("ask").href=lien(t.qu+" ("+ref+") : ");
-$("choix").addEventListener("submit",e=>e.preventDefault());
-$("go").onclick=()=>{
-  let q=quand(d1,h1);if(!fixe){if(!$("choix").checkValidity()){$("choix").classList.add("err");$("choix").reportValidity();$("choix").scrollIntoView({block:"center"});return}q=quand($("d").value,$("t").value)}
-  const m=["✅ "+t.ok,"",t.r+ref];if(nom)m.push("👤 "+nom);m.push("📍 "+dep,(mad?"⏱️ "+t.md+", "+t.hs(hs)+(arr?" : "+arr:""):"🏁 "+arr),"📅 "+q);if(ar)m.push("🔁 "+t.ret+(quand(d2,h2)?" : "+quand(d2,h2):""));
-  m.push("👥 "+t.p+" : "+pax+(bag?" · "+t.b+" : "+bag:""),(veh==="V"?"🚐 "+t.V:"🚗 "+t.B));[sb,re].forEach((n,i)=>{if(n)m.push("👶 "+n+" "+SG[l][i][n>1?1:0])});if(vol)m.push("✈️ "+vol);m.push("💶 "+t.px+" : "+prix+" €");
-  location.href=lien(m.join("\n"));
+["choix","choix2","moi"].forEach(i=>$(i).addEventListener("submit",e=>{e.preventDefault();$("go").click()}));$("d2").min=$("d").min;
+// Numéro français : le SMS automatique suffit, l'e-mail devient facultatif
+const num=()=>{const v=$("tl").value.replace(/\(0\)/g,"").replace(/[^\d+]/g,"");return /^0[1-9]\d{8}$/.test(v)?"+33"+v.slice(1):/^00/.test(v)?"+"+v.slice(2):v},mob=()=>/^\+33[67]\d{8}$/.test(num());
+const lem=()=>S("lem",mob()?x.emf:x.em);$("tl").addEventListener("input",lem);lem();
+const erreur=(m,id)=>{$("err").textContent=m;$("err").hidden=false;if(id){const e=$(id);e.setAttribute("aria-invalid","true");e.focus({preventScroll:true});e.scrollIntoView({block:"center",behavior:"smooth"})}else $("err").scrollIntoView({block:"center",behavior:"smooth"})};
+const choisi=()=>({D:fixe?d1:$("d").value,H:fixe?h1:$("t").value,D2:!ar?"":fixe2?d2:$("d2").value,H2:!ar?"":fixe2?h2:$("t2").value});
+function recap(){
+  const c=choisi(),m=["✅ "+t.ok,"",t.r+ref];const nm=$("nom").value.trim();if(nm)m.push("👤 "+nm);m.push("📍 "+dep,(mad?"⏱️ "+t.md+", "+t.hs(hs)+(arr?" : "+arr:""):"🏁 "+arr),"📅 "+quand(c.D,c.H));if(ar)m.push("🔁 "+t.ret+" : "+quand(c.D2,c.H2));
+  m.push("👥 "+t.p+" : "+pax+(bag?" · "+t.b+" : "+bag:""),(veh==="V"?"🚐 "+t.V:"🚗 "+t.B));[sb,re].forEach((n,i)=>{if(n)m.push("👶 "+n+" "+SG[l][i][n>1?1:0])});if(vol)m.push("✈️ "+vol);m.push("💶 "+t.px+" : "+prix+" €");return m.join("\n");
+}
+// Même circuit que la réservation du site : tableau de bord (Firebase) + alerte, e-mail et SMS automatiques (Apps Script)
+const APPS="https://script.google.com/macros/s/AKfycbynqJeRA8W1AoYiHWQhS-ZPGHrEHyQBW8xp4xFGAYgP68lAugMsNZqWYkleYV1P4Va6/exec";
+const FR={"CDG Airport":"Aéroport CDG","Aeropuerto CDG":"Aéroport CDG","Aeroporto CDG":"Aéroport CDG","مطار شارل ديغول (CDG)":"Aéroport CDG","Orly Airport":"Aéroport d'Orly","Aeropuerto de Orly":"Aéroport d'Orly","Aeroporto di Orly":"Aéroport d'Orly","مطار أورلي":"Aéroport d'Orly","Beauvais Airport":"Aéroport de Beauvais","Aeropuerto de Beauvais":"Aéroport de Beauvais","Aeroporto di Beauvais":"Aéroport de Beauvais","مطار بوفيه":"Aéroport de Beauvais","ديزني لاند باريس":"Disneyland Paris"},enFr=a=>FR[a]||a;
+async function base(){
+  const V="https://www.gstatic.com/firebasejs/12.19.0/",[A,F]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-firestore.js")]);
+  const db=F.getFirestore(A.initializeApp({apiKey:"AIzaSyBN8uBFONIt1tDTH9C-NIQKeulFdJ2m26Q",authDomain:"taxis-van-paris-by-abts.firebaseapp.com",projectId:"taxis-van-paris-by-abts",storageBucket:"taxis-van-paris-by-abts.firebasestorage.app",messagingSenderId:"53887245170",appId:"1:53887245170:web:942537659f6de1041f9beb"}));
+  return d=>F.addDoc(F.collection(db,"reservations"),d);
+}
+let ajout=null;const garde=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error("délai")),ms))]);
+const CLE="tvp_devis_"+ref+"_"+prix;
+function fini(tel,mail){
+  const o=mail&&tel?x.ob:mail?x.oe:tel?x.os:"";S("fh",x.h2);S("f1",x.m1);S("f2",x.m2.replace("{o}",o));S("fr",t.r+ref);
+  $("merci").hidden=false;["choix","choix2","coord","zerr"].forEach(i=>$(i).hidden=true);S("go",x.wh);$("go").onclick=()=>{location.href=lien(t.qu+" ("+ref+") : ")};scrollTo({top:0,behavior:"smooth"});
+}
+$("go").onclick=async()=>{
+  document.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));$("err").hidden=$("w5").hidden=true;
+  const c=choisi(),tel=num(),mail=$("em").value.trim(),nm=$("nom").value.trim();
+  if(!iso.test(c.D)||!c.H||passe(c.D,c.H))return erreur(x.e4,"d");
+  if(ar&&(!iso.test(c.D2)||!c.H2||c.D2+c.H2<=c.D+c.H))return erreur(x.e4,"d2");
+  if(nm.length<2)return erreur(x.e1,"nom");
+  if(!/^\+?\d{8,15}$/.test(tel))return erreur(x.e2,"tl");
+  if(mail?!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail):!mob())return erreur(x.e3,"em");
+  const vh=veh==="V"?"Van Mercedes Classe V 🚐":"Berline 🚗",sg=[sb?(sb>1?sb+" sièges bébé":"Siège bébé"):"",re?(re>1?re+" rehausseurs":"Rehausseur"):""].filter(Boolean).join(" + ")||"Aucune";
+  const A=enFr(dep),B=mad?"Mise à disposition "+hs+" h"+(arr?" – "+arr:""):enFr(arr),retour=ar?"Aller-retour : retour le "+c.D2.split("-").reverse().join("/")+" à "+c.H2+", prix total pour les deux. ":"";
+  const r={nom:nm.slice(0,80),tel,dep:A,arr:B,vol,vol_provenance:"",vol_arrivee:"",dep_zone:o[17]||"",arr_zone:o[18]||"",pax:String(pax),vh,vehicule:vh,siege:sg,langue:l,date:c.D,heure:c.H,prix:prix+" €",statut:"en attente",source:"site",date_creation:new Date().toISOString()};
+  const note="Devis n° "+ref+" confirmé en ligne. "+retour+(bag?bag+" valise"+(bag>1?"s":"")+".":"");
+  $("go").disabled=true;S("go",x.env);
+  const mettre=async(d,n)=>{ajout=ajout||base();const f=await ajout;try{return await f({...d,note:n})}catch(e){return f(d)}};
+  const fb=garde(mettre(r,note).then(()=>ar?mettre({...r,dep:B,arr:A,dep_zone:r.arr_zone,arr_zone:r.dep_zone,vol:"",date:c.D2,heure:c.H2,prix:"Inclus (aller-retour)"},"Retour du devis n° "+ref+". Prix compté sur l'aller."):0),12000);
+  const al=garde(fetch(APPS,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"site",email:mail,note,...r,date:c.D.split("-").reverse().join("/")})}).then(q=>{if(!q.ok)throw new Error(q.status)}),12000);
+  const [a,b]=await Promise.allSettled([fb,al]);$("go").disabled=false;S("go",t.go);
+  if(a.status==="rejected"){ajout=null;console.error("devis",a.reason)}
+  if(a.status==="rejected"&&b.status==="rejected"){$("w5").href=lien(recap());S("w5",x.w5);$("w5").hidden=false;return erreur(x.e5)}
+  const sms=b.status==="fulfilled"&&mob(),em=b.status==="fulfilled"&&!!mail;try{localStorage.setItem(CLE,JSON.stringify([sms,em]))}catch(e){}
+  fini(sms,em);
 };
+try{const d=JSON.parse(localStorage.getItem(CLE));if(d)fini(d[0],d[1])}catch(e){}
 $("ok").hidden=false;addEventListener("hashchange",()=>location.reload());
 })();
 </script>

@@ -273,7 +273,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
     return new Promise((ok, ko) => services().pl.getDetails({ placeId: p.place_id, fields: ["geometry", "address_components"] }, (r, st) => {
       if (st !== "OK" || !r || !r.geometry) return ko(st);
       const f = t => (r.address_components || []).find(c => c.types.indexOf(t) >= 0), cp = f("postal_code"), loc = f("locality");
-      ok({ lat: r.geometry.location.lat(), lon: r.geometry.location.lng(), address: p.description, t: court(p.description), city: loc ? loc.long_name : "",
+      ok({ lat: r.geometry.location.lat(), lon: r.geometry.location.lng(), address: p.description, t: court(p.description), city: loc ? loc.long_name : "", zone: cp && /^75\d{3}$/.test(cp.long_name) ? "Paris " + (cp.long_name === "75116" ? "16e" : +cp.long_name.slice(3) === 1 ? "1er" : +cp.long_name.slice(3) + "e") : loc ? loc.long_name : "",
         dept: cp ? cp.long_name.slice(0, 2) : loc && loc.long_name.toLowerCase() === "paris" ? "75" : "" });
     }));
   }
@@ -432,7 +432,7 @@ const VOIR={fr:"👉 Voir et confirmer votre devis :",en:"👉 View and confirm 
 let ref="";const numRef=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return z(d.getDate())+z(d.getMonth()+1)+"-"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
 function lienDevis(){
   if(!ref)ref=numRef();
-  const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr")];
+  const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr"),P.dep?P.dep.zone||P.dep.t:"",!O.mad&&P.arr?P.arr.zone||P.arr.t:""];
   return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
