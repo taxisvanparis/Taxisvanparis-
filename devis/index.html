@@ -42,6 +42,10 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}li{display:grid;grid
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{display:block;text-align:center;text-decoration:none;font-weight:700;border-radius:14px;padding:15px 8px;background:#fff;color:var(--ink);border:1px solid #CDD2DC}
 .bar{position:fixed;inset:auto 0 0;background:#fff;box-shadow:0 -6px 24px rgba(18,21,28,.12);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .go{display:block;max-width:528px;margin:0 auto;color:#fff;border:0;border-radius:16px;padding:16px;font:800 18px "DM Sans",sans-serif;text-align:center;width:100%;cursor:pointer;background:#157F3D}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+@supports (-webkit-touch-callout:none){input[type=date]:invalid::before{content:"JJ/MM/AAAA";color:#7A8190;font-weight:400}input[type=time]:invalid::before{content:"--:--";color:#7A8190;font-weight:400}}
+.prix strong{font-variant-numeric:lining-nums}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pied{text-align:center;color:var(--mut);font-size:14px;margin:4px 0 0}
 </style>
@@ -71,14 +75,14 @@ ar:{h:n=>n?"عرض السعر الخاص بكم، "+n:"عرض السعر الخ�
 function lire(){try{const b=location.hash.slice(1).replace(/-/g,"+").replace(/_/g,"/"),o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
   return Array.isArray(o)&&o.length>=17&&/^\d+([.,]\d{1,2})?$/.test(o[11])&&o[15]?o.map(x=>typeof x==="string"?x.slice(0,200):x):null}catch(e){return null}}
 const o=lire();if(!o){$("ko").hidden=false;return}
-const [lg,veh,pax,bag,siege,mode,hs,d1,h1,d2,h2,prix,ref,nom,vol,dep,arr]=o,l=T[lg]?lg:"fr",t=T[l],mad=mode===2,ar=mode===1,iso=/^\d{4}-\d\d-\d\d$/;
+const [lg,veh,pax,bag,siege,mode,hs,d1,h1,d2,h2,prix,ref,nom,vol,dep,arr]=o,l=T[lg]?lg:"fr",t=T[l],mad=mode===2,SG={fr:[["siège bébé","sièges bébé"],["rehausseur","rehausseurs"],"sans supplément"],en:[["baby seat","baby seats"],["booster seat","booster seats"],"free of charge"],es:[["silla de bebé","sillas de bebé"],["elevador","elevadores"],"sin suplemento"],it:[["seggiolino","seggiolini"],["rialzo","rialzi"],"senza supplemento"],ar:[["مقعد رضيع","مقعد رضيع"],["مقعد معزز","مقعد معزز"],"بدون رسوم إضافية"]},[sb,re]=String(siege).includes(".")?String(siege).split(".").map(n=>Math.min(9,+n||0)):[siege?1:0,0],ar=mode===1,iso=/^\d{4}-\d\d-\d\d$/;
 document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";document.title=t.h("")+" | Taxis Van Paris";
 const quand=(d,h)=>iso.test(d)?new Date(d+"T12:00").toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:""):"";
 const S=(i,x)=>$(i).textContent=x;$("hero").style.backgroundImage="url(../img/"+(veh==="V"?"van":"berline")+".jpg)";
 S("h",t.h(nom));S("ref",t.r+ref);S("ld",t.d);S("dep",dep);S("la",mad?t.md:t.a);S("arr",arr||t.hs(hs));S("map",mad?t.m1:t.m);
 const fr=/france/i;$("map").href=mad?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(dep):"https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(dep)+"&destination="+encodeURIComponent(arr);
 const L=[];const fixe=iso.test(d1)&&h1;if(fixe)L.push([t.q,quand(d1,h1)]);if(ar&&iso.test(d2))L.push([t.ret,quand(d2,h2)]);if(mad)L.push([t.u,t.hs(hs)]);
-L.push([t.v,veh==="V"?t.V:t.B],[t.p,pax]);if(bag)L.push([t.b,bag]);if(siege)L.push([t.s,t.so]);if(vol)L.push([t.f,vol]);
+L.push([t.v,veh==="V"?t.V:t.B],[t.p,pax]);if(bag)L.push([t.b,bag]);[sb,re].forEach((n,i)=>{if(n){const w=SG[l][i][n>1?1:0];L.push([w.charAt(0).toUpperCase()+w.slice(1),n+" · "+SG[l][2]])}});if(vol)L.push([t.f,vol]);
 L.forEach(([a,b])=>{const v=document.createElement("div"),x=document.createElement("dt"),y=document.createElement("dd");x.textContent=a;y.textContent=b;v.append(x,y);$("dl").append(v)});
 $("choix").hidden=!!fixe;S("lc",t.c);S("lq",t.cq);S("lh",t.ch);if(iso.test(d1))$("d").value=d1;if(h1)$("t").value=h1;
 const n=new Date();$("d").min=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");
@@ -90,7 +94,7 @@ $("choix").addEventListener("submit",e=>e.preventDefault());
 $("go").onclick=()=>{
   let q=quand(d1,h1);if(!fixe){if(!$("choix").checkValidity()){$("choix").classList.add("err");$("choix").reportValidity();$("choix").scrollIntoView({block:"center"});return}q=quand($("d").value,$("t").value)}
   const m=["✅ "+t.ok,"",t.r+ref];if(nom)m.push("👤 "+nom);m.push("📍 "+dep,(mad?"⏱️ "+t.md+", "+t.hs(hs)+(arr?" : "+arr:""):"🏁 "+arr),"📅 "+q);if(ar)m.push("🔁 "+t.ret+(quand(d2,h2)?" : "+quand(d2,h2):""));
-  m.push("👥 "+t.p+" : "+pax+(bag?" · "+t.b+" : "+bag:""),(veh==="V"?"🚐 "+t.V:"🚗 "+t.B));if(siege)m.push("👶 "+t.s);if(vol)m.push("✈️ "+vol);m.push("💶 "+t.px+" : "+prix+" €");
+  m.push("👥 "+t.p+" : "+pax+(bag?" · "+t.b+" : "+bag:""),(veh==="V"?"🚐 "+t.V:"🚗 "+t.B));[sb,re].forEach((n,i)=>{if(n)m.push("👶 "+n+" "+SG[l][i][n>1?1:0])});if(vol)m.push("✈️ "+vol);m.push("💶 "+t.px+" : "+prix+" €");
   location.href=lien(m.join("\n"));
 };
 $("ok").hidden=false;addEventListener("hashchange",()=>location.reload());

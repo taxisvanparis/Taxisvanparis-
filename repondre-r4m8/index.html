@@ -130,6 +130,16 @@ dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgb
 #di{max-height:92dvh;padding:12px}#di img{width:auto;max-width:100%;max-height:calc(92dvh - 100px);margin:0 auto}
 #di.cli img{max-height:calc(92dvh - 230px)}#dinfo{margin:12px 4px 10px;font-size:15px;line-height:1.4;text-align:center}
 #di .acts{margin-top:12px}#di .big,#di .sec{padding:15px 8px;font-size:16px;border-radius:14px;white-space:nowrap}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
+@supports (-webkit-touch-callout:none){input[type=date]:invalid::before{content:"JJ/MM/AAAA";color:#7A8190;font-weight:400}input[type=time]:invalid::before{content:"--:--";color:#7A8190;font-weight:400}}
+.val,.veh button span,.hi strong{font-variant-numeric:lining-nums}
+.veh button{padding:0;overflow:hidden;gap:0;border:2px solid var(--line);background:#fff;border-radius:16px;grid-template-columns:1fr;align-content:start;position:relative;text-align:left}
+.veh button img{display:block;width:100%;height:auto}
+.veh button em{font-style:normal;padding:9px 11px 0;font-size:15.5px;line-height:1.25}.veh button em small{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.veh button span{padding:4px 11px 11px;font-size:25px!important;min-height:40px}
+.veh button[aria-pressed="true"]{background:#fff;color:var(--fg);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.veh button[aria-pressed="true"] span{color:var(--gold2)}
+.veh button[aria-pressed="true"]::after{content:"✓";position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
 .mode{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;margin:12px 12px 0;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
 .mode button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14.5px;color:var(--muted);cursor:pointer;padding:4px}
 .mode button[aria-pressed="true"]{background:#14161B;color:#fff}
@@ -157,15 +167,16 @@ dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgb
     </div><button class="icb" id="swap" aria-label="Inverser départ et arrivée">⇅</button></div>
     <div class="under"><div class="sug" id="sug-dep" hidden></div><div class="sug" id="sug-arr" hidden></div><div class="chips" id="chips-dep"></div><div class="chips" id="chips-arr" hidden></div></div>
     <div class="line" style="border-top:1px solid var(--line)">
-      <div class="g2"><label class="lab">Date<input id="date" type="date"></label><label class="lab">Heure<input id="heure" type="time"></label></div>
-      <div class="g2" id="ret" hidden><label class="lab">Date retour<input id="date2" type="date"></label><label class="lab">Heure retour<input id="heure2" type="time"></label></div>
+      <div class="g2"><label class="lab">Date<input id="date" type="date" required></label><label class="lab">Heure<input id="heure" type="time" required></label></div>
+      <div class="g2" id="ret" hidden><label class="lab">Date retour<input id="date2" type="date" required></label><label class="lab">Heure retour<input id="heure2" type="time" required></label></div>
       <div class="g2"><div class="cnt2">Passagers<div><button class="step" data-c="pax" data-d="-1" aria-label="Moins de passagers">−</button><output id="pax">1</output><button class="step" data-c="pax" data-d="1" aria-label="Plus de passagers">+</button></div></div>
       <div class="cnt2">Valises<div><button class="step" data-c="bag" data-d="-1" aria-label="Moins de valises">−</button><output id="bag">0</output><button class="step" data-c="bag" data-d="1" aria-label="Plus de valises">+</button></div></div></div>
       <div class="g2" id="madz" hidden><div class="cnt2">Durée (heures)<div><button class="step" data-c="h" data-d="-1" aria-label="Moins d'heures">−</button><output id="h">4</output><button class="step" data-c="h" data-d="1" aria-label="Plus d'heures">+</button></div></div>
       <div class="cnt2"><label for="th" id="thl">Tarif horaire</label><div class="th"><input id="th" inputmode="decimal" placeholder="–" autocomplete="off"><i>€/h</i></div></div></div>
       <input id="prog" placeholder="Programme (facultatif) : visite de Paris…" aria-label="Programme" autocomplete="off" hidden>
-      <div class="g2 t"><button class="tog" id="siege" aria-pressed="false">👶 Siège enfant</button><button class="tog" id="ar" aria-pressed="false">🔁 Aller-retour</button></div>
-      <div class="veh" id="veh"><button data-v="Berline">🚗 Berline<span></span></button><button data-v="Van">🚐 Van<span></span></button></div>
+      <div class="g2"><div class="cnt2">👶 Siège bébé<div><button class="step" data-c="sb" data-d="-1" aria-label="Moins : 👶 Siège bébé">−</button><output id="sb">0</output><button class="step" data-c="sb" data-d="1" aria-label="Plus : 👶 Siège bébé">+</button></div></div><div class="cnt2">🧒 Rehausseur<div><button class="step" data-c="re" data-d="-1" aria-label="Moins : 🧒 Rehausseur">−</button><output id="re">0</output><button class="step" data-c="re" data-d="1" aria-label="Plus : 🧒 Rehausseur">+</button></div></div></div>
+      <div class="g2 t" style="grid-template-columns:1fr"><button class="tog" id="ar" aria-pressed="false">🔁 Aller-retour</button></div>
+      <div class="veh" id="veh"><button data-v="Berline"><img src="berline.jpg" alt="" width="640" height="340"><em>Berline<small>1 à 4 pers.</small></em><span></span></button><button data-v="Van"><img src="van.jpg" alt="" width="640" height="340"><em>Van Classe V<small>1 à 8 pers.</small></em><span></span></button></div>
     </div>
   </div>
 
@@ -307,11 +318,14 @@ try{const q=(new URLSearchParams(location.search).get("signe")||"").toLowerCase(
 function dessinerSigne(){$("signe").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===signe))}
 $("signe").querySelectorAll("button").forEach(b=>b.onclick=()=>{signe=b.dataset.s;try{localStorage.setItem("tvp_signe",signe)}catch(e){}dessinerSigne();ecrire()});dessinerSigne();
 let lang="fr",res=null,veh="Berline";
-const P={dep:null,arr:null},N={pax:1,bag:0,h:4},O={siege:false,ar:false,mad:false};
+const P={dep:null,arr:null},N={pax:1,bag:0,h:4,sb:0,re:0},O={siege:false,ar:false,mad:false};
 // Tarif horaire : 70 € par défaut, modifiable et retenu sur ce téléphone pour chaque véhicule
 let TH={};try{TH=JSON.parse(localStorage.getItem("tvp_th"))||{}}catch(e){}
 ["Berline","Van"].forEach(v=>{if(!TH[v])TH[v]="70"});
 const nb=x=>parseFloat(String(x||"").replace(",","."))||0,taux=v=>nb(TH[v]),rond=x=>Math.round(x*100)/100;
+// Sièges : 2 sièges bébé et 2 rehausseurs au maximum par véhicule
+const SG={fr:[["siège bébé","sièges bébé"],["rehausseur","rehausseurs"],"sans supplément"],en:[["baby seat","baby seats"],["booster seat","booster seats"],"free of charge"],es:[["silla de bebé","sillas de bebé"],["elevador","elevadores"],"sin suplemento"],it:[["seggiolino","seggiolini"],["rialzo","rialzi"],"senza supplemento"],ar:[["مقعد رضيع","مقعد رضيع"],["مقعد معزز","مقعد معزز"],"بدون رسوم إضافية"]};
+const sieges=l=>{const g=SG[l],p=[];[N.sb,N.re].forEach((n,i)=>{if(n)p.push(n+" "+g[i][n>1?1:0])});return p.length?p.join(" + ")+", "+g[2]:""};
 const lieu=id=>P[id]?(P[id].tr&&P[id].tr[lang])||court(P[id].t):$(id).value.trim();
 const LANGS=[["fr","FR"],["en","EN"],["es","ES"],["it","IT"],["ar","ع"]];
 function dessinerLangs(){$("langs").innerHTML=LANGS.map(([c,l])=>`<button type="button" data-l="${c}" aria-pressed="${c===lang}">${l}</button>`).join("");
@@ -321,13 +335,13 @@ function dessiner(){
   $("carte").classList.toggle("mad",O.mad);$("madz").hidden=$("prog").hidden=!O.mad;$("mt").setAttribute("aria-pressed",!O.mad);$("mm").setAttribute("aria-pressed",O.mad);
   $("dep").placeholder=O.mad?"Lieu de prise en charge":"Départ";$("h").textContent=N.h;$("thl").textContent="Tarif "+(veh==="Van"?"van":"berline");if(document.activeElement!==$("th"))$("th").value=TH[veh]||"";
   $("pax").textContent=N.pax;$("bag").textContent=N.bag;
-  ["siege","ar"].forEach(k=>$(k).setAttribute("aria-pressed",O[k]));$("ret").hidden=!O.ar;puces();$("hero").style.backgroundImage="url(../img/"+(veh==="Van"?"van":"berline")+".jpg)";
+  O.siege=N.sb+N.re>0;$("ar").setAttribute("aria-pressed",O.ar);$("sb").textContent=N.sb;$("re").textContent=N.re;$("ret").hidden=!O.ar;puces();$("hero").style.backgroundImage="url(../img/"+(veh==="Van"?"van":"berline")+".jpg)";
   $("veh").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.v===veh);b.disabled=b.dataset.v==="Berline"&&N.pax>4});
 }
 $("veh").querySelectorAll("button").forEach(b=>b.onclick=()=>{veh=b.dataset.v;dessiner();recalcul()});
-document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;N[c]=Math.min({pax:8,bag:20,h:24}[c],Math.max(c==="bag"?0:1,N[c]+ +b.dataset.d));dessiner();c==="bag"?ecrire():recalcul()});
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;N[c]=Math.min({pax:8,bag:20,h:24,sb:2,re:2}[c],Math.max(c==="pax"||c==="h"?1:0,N[c]+ +b.dataset.d));dessiner();c==="bag"?ecrire():recalcul()});
 
-["siege","ar"].forEach(k=>$(k).onclick=()=>{O[k]=!O[k];dessiner();recalcul()});
+$("ar").onclick=()=>{O.ar=!O.ar;dessiner();recalcul()};
 const mode=m=>{if(O.mad===m)return;O.mad=m;actif="";["dep","arr"].forEach(fermer);manuel=false;trajet="";dessiner();recalcul()};
 $("mt").onclick=()=>mode(false);$("mm").onclick=()=>mode(true);
 $("th").addEventListener("focus",()=>$("th").select());$("th").addEventListener("blur",()=>{if(!taux(veh)){TH[veh]="70";$("th").value="70";recalcul()}});
@@ -418,7 +432,7 @@ const VOIR={fr:"👉 Voir et confirmer votre devis :",en:"👉 View and confirm 
 let ref="";const numRef=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return z(d.getDate())+z(d.getMonth()+1)+"-"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
 function lienDevis(){
   if(!ref)ref=numRef();
-  const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,O.siege?1:0,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr")];
+  const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr")];
   return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
@@ -430,7 +444,7 @@ function ecrire(){
   if(date)L.push("📅 "+quand(t,date,h));
   if(O.ar&&!O.mad)L.push("🔁 "+(d2?t.ret+" "+quand(t,d2,h2):t.rt.charAt(0).toUpperCase()+t.rt.slice(1)));
   L.push("👨‍👩‍👧 "+t.pax(N.pax)+(N.bag?" · 🧳 "+t.bag(N.bag):""),(veh==="Van"?"🚐 ":"🚗 ")+t.veh[veh]);
-  if(O.siege)L.push(t.seat);
+  if(O.siege)L.push("👶 "+sieges(lang));
   const vol=$("vol").value.trim();if(vol)L.push(t.flight(vol.toUpperCase()));
   L.push("",O.mad?m.p(prix,m.h(N.h)):t.price(prix,!!(res&&res.forfait),O.ar?t.rt:""),t.pay,"",date&&h&&(O.mad||!O.ar||d2&&h2)? t.ask:t.quand,"",VOIR[lang],url,"",t.bye,signe+" – Taxis Van Paris");
   $("msg").value=L.join("\n");majWa();
@@ -480,7 +494,7 @@ async function dessinerDevis(){
   c.strokeStyle="#B98A2C";c.lineWidth=8;c.beginPath();c.arc(px,y1,13,0,7);c.stroke();c.fillStyle="#B98A2C";c.fillRect(px-15,y2-15,30,30);
   // détails
   y=yI;infos.forEach(([a,b])=>{c.fillStyle="#E3E6EC";c.fillRect(M,y,W-2*M,2);txt(a,X,y+49,"500 34px "+SA,"#5D6473");txt(b,X2,y+49,"700 34px "+SA,"#12151C",rtl?"left":"right");y+=74});
-  if(O.siege){c.fillStyle="#E3E6EC";c.fillRect(M,y,W-2*M,2);txt("✓ "+l.s,X,y+49,"700 34px "+SA,"#1E7A46")}
+  if(O.siege){c.fillStyle="#E3E6EC";c.fillRect(M,y,W-2*M,2);txt("✓ "+sieges(lang),X,y+49,"700 34px "+SA,"#1E7A46")}
   // prix
   c.fillStyle="#14161B";c.fillRect(0,yP,W,400);
   txt(l.x+(O.mad?" · "+MD[lang].h(N.h):O.ar?" · "+t.rt:""),X,yP+72,"600 34px "+SA,"#E4C57A");txt(l.t,X2,yP+72,"800 30px "+SA,"rgba(255,255,255,.6)",rtl?"left":"right");
@@ -513,7 +527,7 @@ $("dix").onclick=()=>$("di").close();
 /* Bloc pour la saisie IA du tableau de bord (sans prix) */
 const LG={fr:"français",en:"anglais",es:"espagnol",it:"italien",ar:"arabe"},fr=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}):"à préciser";
 function bloc(a,b,d,h){const v=$("vol").value.trim().toUpperCase(),n=numero();return ["Nouvelle réservation","Client : "+($("nom").value.trim()||"Client WhatsApp"),"Téléphone : "+(n?"+"+n:"à préciser"),"Date : "+fr(d),"Heure : "+(h||"à préciser"),"Départ : "+court(P[a].t),"Arrivée : "+(O.mad?"Mise à disposition "+N.h+" h"+($("prog").value.trim()?" – "+$("prog").value.trim():""):court(P[b].t))]
-  .concat(v&&a==="dep"?["Vol : "+v]:[],["Véhicule : "+veh,"Passagers : "+N.pax,"Siège bébé : "+(O.siege?"oui":"non"),"Bagages : "+(N.bag?N.bag+" valise"+(N.bag>1?"s":""):"non précisé"),"Paiement : à bord (carte ou espèces)","Langue client : "+LG[lang],"Statut : confirmée"]).join("\n")}
+  .concat(v&&a==="dep"?["Vol : "+v]:[],["Véhicule : "+veh,"Passagers : "+N.pax,"Siège bébé : "+(N.sb?"oui ("+N.sb+")":"non"),"Rehausseur : "+(N.re?"oui ("+N.re+")":"non"),"Bagages : "+(N.bag?N.bag+" valise"+(N.bag>1?"s":""):"non précisé"),"Paiement : à bord (carte ou espèces)","Langue client : "+LG[lang],"Statut : confirmée"]).join("\n")}
 $("resa").onclick=()=>copier(bloc("dep","arr",$("date").value,$("heure").value)+(O.ar&&!O.mad?"\n\n"+bloc("arr","dep",$("date2").value,$("heure2").value):""),"Réservation copiée ✓");
 
 /* Mes devis : gardés sur ce téléphone uniquement, 30 au maximum */
@@ -525,7 +539,7 @@ function garder(){
   try{localStorage.setItem(CLE,JSON.stringify(l.slice(0,30)))}catch(e){}
 }
 async function reprendre(x){
-  P.dep=x.P.dep;P.arr=x.P.arr;Object.assign(N,x.N);Object.assign(O,x.O);veh=x.veh;lang=x.lang;CH.forEach(i=>$(i).value=x[i]||"");
+  P.dep=x.P.dep;P.arr=x.P.arr;Object.assign(N,{sb:x.O.siege?1:0,re:0},x.N);Object.assign(O,x.O);veh=x.veh;lang=x.lang;CH.forEach(i=>$(i).value=x[i]||"");
   if(!("mad" in x.O))O.mad=false;["dep","arr"].forEach(i=>{fermer(i);$(i).value=P[i]?P[i].t:"";$(i).classList.toggle("ok",!!P[i])});actif="";dessinerLangs();dessiner();$("dh").close();scrollTo(0,0);
   trajet="";await recalcul();if(x.man||String(res&&res.prix)!==x.prix){manuel=true;$("prix").value=x.prix;recalcul()}
 }
@@ -538,7 +552,7 @@ $("hist").onclick=()=>{
 $("dhx").onclick=()=>$("dh").close();
 $("hv").onclick=()=>{if($("hv").textContent==="Tout effacer"){$("hv").textContent="Confirmer : tout effacer";return}try{localStorage.removeItem(CLE)}catch(e){}$("dh").close();toast("Devis effacés")};
 
-$("new").onclick=()=>{N.pax=1;N.bag=0;N.h=4;O.siege=O.ar=O.mad=false;manuel=false;veh="Berline";CH.forEach(i=>$(i).value="");P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);dessiner();scrollTo(0,0)};
+$("new").onclick=()=>{N.pax=1;N.bag=0;N.h=4;N.sb=N.re=0;O.siege=O.ar=O.mad=false;manuel=false;veh="Berline";CH.forEach(i=>$(i).value="");P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);dessiner();scrollTo(0,0)};
 dessinerLangs();dessiner();recalcul();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
