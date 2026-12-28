@@ -2088,7 +2088,7 @@ forfaitGare = true;
   function capNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-'’]/g,' ').trim();}
   function capVille(p){if(!p)return false;return [p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return VILLES_CAP.indexOf(capNorm(x).replace(/^(.*\s)?\d{5}\s+/,''))>=0;});}
   function capGare(p){return !!p&&/(^|[^a-z])(gare|station|stazione|estacion)([^a-z]|$)/.test(capNorm(p.address))&&[[48.8809,2.3553],[48.8449,2.3735],[48.8408,2.3205],[48.8760,2.3245],[48.8765,2.3590],[48.8426,2.3655],[48.8402,2.3793]].some(function(g){return distGPS(p.lat,p.lon,g[0],g[1])<0.7;});}
-  function capStation(a,b){return (!!a&&distGPS(a.lat,a.lon,49.0097,2.5479)<8&&capVille(b))||(capGare(a)&&capVille(b))||(capGare(b)&&capVille(a));}
+  function capStation(a,b){return (!!a&&distGPS(a.lat,a.lon,49.0097,2.5479)<8&&capVille(b))||(!!b&&distGPS(b.lat,b.lon,49.0097,2.5479)<8&&capVille(a))||(capGare(a)&&capVille(b))||(capGare(b)&&capVille(a));}
   if (capStation(coords.dep, coords.arr)) total = Math.min(total, pax >= 8 ? 120 : 100);
   }
 

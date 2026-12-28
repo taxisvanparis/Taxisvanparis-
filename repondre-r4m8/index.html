@@ -204,7 +204,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
   const gareParis = p => /\bgare\b/.test(low(p)) && GARES.some(g => gps(p.lat, p.lon, g[0], g[1]) < 0.7);
   const zone = p => ["75", "92", "93", "94"].indexOf(p.dept) >= 0;
 
-  // Maximum gare parisienne ⇄ villes listées et départ de Roissy : 100 € jusqu'à 7 passagers, 120 € à 8 (même règle que le site)
+  // Maximum gare parisienne ⇄ villes listées et Roissy (les deux sens) : 100 € jusqu'à 7 passagers, 120 € à 8 (même règle que le site)
   const VILLES_CAP = ['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre','saint gratien','la garenne colombes','bois colombes','epinay sur seine','montigny les cormeilles','saint prix','le plessis bouchard','margency','andilly','saint brice sous foret','herblay','herblay sur seine','la frette sur seine','villeneuve la garenne','clichy','saint ouen','saint ouen sur seine','garches','vaucresson','croissy sur seine'];
   const capNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’]/g, " ").trim();
   const capVille = p => [p.city].concat(String(p.address || "").split(",")).some(x => VILLES_CAP.includes(capNorm(x).replace(/^(.*\s)?\d{5}\s+/, "")));
@@ -227,7 +227,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
     if ((/^cr[ée]teil$/i.test(dep.city || "") && orly(arr)) || (orly(dep) && /^cr[ée]teil$/i.test(arr.city || ""))) total = Math.max(total, 60);
     if (van && pax <= 4 && (!forfait || fGare)) total += 10;
     if (van) { const enParis = p => gareParis(p) || p.dept === "75"; if ((gareParis(dep) && !enParis(arr)) || (gareParis(arr) && !enParis(dep))) total = Math.max(total, 70); }
-    if (((gareParis(dep) || roissy(dep)) && capVille(arr)) || (gareParis(arr) && capVille(dep))) total = Math.min(total, pax >= 8 ? 120 : 100);
+    if (((gareParis(dep) || roissy(dep)) && capVille(arr)) || ((gareParis(arr) || roissy(arr)) && capVille(dep))) total = Math.min(total, pax >= 8 ? 120 : 100);
     return { prix: Math.round(total), forfait, km };
   }
 
