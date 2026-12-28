@@ -379,7 +379,7 @@ var TVP = (function(){
     function c(p){return !!p&&dg(p.lat,p.lon,49.0097,2.5479)<8;}return (n(a)&&c(b))||(c(a)&&n(b));}
   function price(dep,arr,pax,veh,heure){
     var km=Math.round(dg(dep.lat,dep.lon,arr.lat,arr.lon)*1.35), c=creuse(heure);
-    var supp=pax>3?(pax-3)*5.5:0, total=15+kmPrice(km,c)+supp, fixed=false;
+    var gare=false, supp=pax>3?(pax-3)*5.5:0, total=15+kmPrice(km,c)+supp, fixed=false;
     var dP=forfaitZone(dep), aP=forfaitZone(arr);
     function set(b,v5,v8,thr){total=veh==='berline'?b:(pax<=thr?v5:v8);fixed=true;}
     if(nanterreCDG(dep,arr)) set(75,90,pax===7?100:105,6); // Nanterre ⇄ CDG
@@ -392,7 +392,7 @@ var TVP = (function(){
     else if(aP&&isOrly(dep)) set(80,90,105,6);
     else if(dP&&isBeauvais(arr)) set(175,188,205,6);
     else if(aP&&isBeauvais(dep)) set(185,198,215,6);
-    else if((dP&&isGare(arr))||(aP&&isGare(dep))||(isGare(dep)&&isGare(arr))){total=50+supp;fixed=true;}
+    else if((dP&&isGare(arr))||(aP&&isGare(dep))||(isGare(dep)&&isGare(arr))){total=50+supp;fixed=true;gare=true;}
     var capped=false;
     if(!fixed&&(zoneParis(dep)&&zoneParis(arr))){
       var big=veh==='van'&&pax>=6, cap=km<29?(big?95:85):(big?110:100);
@@ -400,6 +400,7 @@ var TVP = (function(){
     }
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&isOrly(arr))||(isOrly(dep)&&crt(arr))) total=Math.max(total,60);
+    if(veh==='van'&&(!fixed||gare)) total=pax<=4?total+10:Math.max(total,price(dep,arr,4,veh,heure).total); // van : 10 € de plus que la berline
     if(capStation(dep,arr)) total=Math.min(total,pax>=8?120:100);
     return {total:Math.round(total*100)/100, fixed:fixed||capped, km:km, creuse:c};
   }

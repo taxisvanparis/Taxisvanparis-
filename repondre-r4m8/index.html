@@ -242,7 +242,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
     if (!forfait && zone(dep) && zone(arr)) { const gv = van && pax >= 6, plafond = km < 29 ? (gv ? 95 : 85) : (gv ? 110 : 100); total = Math.min(total, plafond); }
     if (dep.dept === "75" && arr.dept === "75") total = Math.max(total, siege ? 60 : 50);
     if ((/^cr[ée]teil$/i.test(dep.city || "") && orly(arr)) || (orly(dep) && /^cr[ée]teil$/i.test(arr.city || ""))) total = Math.max(total, 60);
-    if (van && pax <= 4 && (!forfait || fGare)) total += 10;
+    if (van && (!forfait || fGare)) total = pax <= 4 ? total + 10 : Math.max(total, tarif(dep, arr, km, van, 4, heure, siege).prix);
     if (van) { const enParis = p => gareParis(p) || p.dept === "75"; if ((gareParis(dep) && !enParis(arr)) || (gareParis(arr) && !enParis(dep))) total = Math.max(total, 70); }
     if (((gareParis(dep) || roissy(dep)) && capVille(arr)) || ((gareParis(arr) || roissy(arr)) && capVille(dep))) total = Math.min(total, pax >= 8 ? 120 : 100);
     return { prix: Math.round(total), forfait, km };

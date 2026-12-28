@@ -1867,6 +1867,7 @@ function calculer() {
   const baseKm = calcMontantKm(distKm, creuse);
   const suppPax=pax>3?(pax-3)*SUPP:0;
   let total=PRISE+baseKm+suppPax;
+  let tot4=PRISE+baseKm+SUPP; // même trajet à 4 passagers : à 5 et plus, le van ne coûte jamais moins
 
   // ── FORFAITS AÉROPORT depuis Paris (75) ──
   // Villes éligibles aux forfaits aéroport
@@ -2024,6 +2025,7 @@ let forfaitGare = false;
   }
   else if ((depParis75 && isGare(arrAddr)) || (arrParis75 && isGare(depAddr)) || (isGare(depAddr) && isGare(arrAddr))) {
 total = 50 + suppPax
+tot4 = 50 + SUPP;
 forfaitApplique = true;
 forfaitGare = true;
 }
@@ -2034,6 +2036,7 @@ forfaitGare = true;
     const zoneParis = isZoneParis('arr') && isZoneParis('dep');
     const grandVan = vehicule === 'van' && pax >= 6;
     if (zoneParis) {
+      tot4 = Math.min(tot4, distKm < 29 ? 85 : 100);
       if (distKm < 29) {
         const plafond = grandVan ? 95 : 85;
         if (total > plafond) total = plafond;
@@ -2047,7 +2050,7 @@ forfaitGare = true;
   // ── Créteil ⇄ Orly : 60 € minimum ──
   {
     const estCreteil = a => /cr[ée]teil|94000/i.test(a || '');
-    if ((estCreteil(depAddr) && isOrly(arrAddr, 'arr')) || (isOrly(depAddr, 'dep') && estCreteil(arrAddr))) total = Math.max(total, 60);
+    if ((estCreteil(depAddr) && isOrly(arrAddr, 'arr')) || (isOrly(depAddr, 'dep') && estCreteil(arrAddr))) { total = Math.max(total, 60); tot4 = Math.max(tot4, 60); }
   }
 
   // ── Minimum Paris → Paris (75 → 75) : 50 € sans siège, 60 € avec siège bébé / rehausseur ──
@@ -2057,12 +2060,12 @@ forfaitGare = true;
       return /(^|,\s*)paris(\s*,|\s*$|\s+france)/i.test((coords[id] && coords[id].address) || '');
     };
     const avecSiege = ['so-bebe', 'so-reh', 'so-combi'].some(i => { const e = document.getElementById(i); return e && e.classList.contains('checked'); });
-    if (intraParis('dep') && intraParis('arr')) total = Math.max(total, avecSiege ? 60 : 50);
+    if (intraParis('dep') && intraParis('arr')) { total = Math.max(total, avecSiege ? 60 : 50); tot4 = Math.max(tot4, avecSiege ? 60 : 50); }
   }
 
   // ── Van pour 1 à 4 personnes : toujours au moins 10 € de plus qu'en berline ──
   // (forfaits aéroport van déjà ≥ +10 € ; ailleurs le prix berline et van est le même → +10 €)
-  if (vehicule === 'van' && pax <= 4 && (!forfaitApplique || forfaitGare)) total += 10;
+  if (vehicule === 'van' && (!forfaitApplique || forfaitGare)) total = pax <= 4 ? total + 10 : Math.max(total, tot4 + 10);
 
   // ── Van : minimum 70 € entre une gare parisienne et la banlieue (Paris ⇄ Paris inchangé) ──
   if (vehicule === 'van') {
