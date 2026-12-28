@@ -106,6 +106,7 @@ h2{font:800 20px/1.2 var(--display);margin:8px 0 0}
     <h2>Devis pour le client</h2>
     <div class="langs" id="langs" style="justify-content:flex-start"></div>
     <div class="trip"><div class="line"><input id="nom" placeholder="Nom du client (facultatif)" aria-label="Nom du client" autocomplete="off" autocapitalize="words"><input id="tel" type="tel" inputmode="tel" placeholder="Numéro du client (facultatif)" aria-label="Numéro WhatsApp du client"><input id="vol" placeholder="N° de vol ou de train (facultatif)" aria-label="Numéro de vol ou de train"></div></div>
+    <div class="langs" id="signe" style="justify-content:flex-start;align-items:center"><span class="small">Signé :</span><button type="button" data-s="Badr">Badr</button><button type="button" data-s="Ahmed">Ahmed</button></div>
     <textarea class="bubble" id="msg" aria-label="Réponse au client"></textarea>
     <a class="big wa" id="wa" target="_blank" rel="noopener">📲 Envoyer sur WhatsApp</a>
     <button class="sec" id="copy">📋 Copier</button>
@@ -228,6 +229,11 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
 
 
 const court=s=>String(s||"").replace(/,\s*(France|Francia)$/i,"").trim();
+// Signature retenue sur chaque téléphone ; le lien …/?signe=ahmed la règle directement
+let signe="Badr";
+try{const q=(new URLSearchParams(location.search).get("signe")||"").toLowerCase();if(q==="ahmed"||q==="badr")localStorage.setItem("tvp_signe",q==="ahmed"?"Ahmed":"Badr");if(q==="ahmed")signe="Ahmed";if(localStorage.getItem("tvp_signe")==="Ahmed")signe="Ahmed"}catch(e){}
+function dessinerSigne(){$("signe").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===signe))}
+$("signe").querySelectorAll("button").forEach(b=>b.onclick=()=>{signe=b.dataset.s;try{localStorage.setItem("tvp_signe",signe)}catch(e){}dessinerSigne();ecrire()});dessinerSigne();
 let lang="fr",res=null,veh="Berline";
 const P={dep:null,arr:null},N={pax:1,bag:0};
 const LANGS=[["fr","FR"],["en","EN"],["es","ES"],["it","IT"],["ar","ع"]];
@@ -308,7 +314,7 @@ function ecrire(){
   L.push("👨‍👩‍👧 "+t.pax(N.pax)+(N.bag?" · 🧳 "+t.bag(N.bag):""),"🚐 "+t.veh[veh]);
   if($("siege").checked)L.push(t.seat);
   const vol=$("vol").value.trim();if(vol)L.push(t.flight(vol.toUpperCase()));
-  L.push("",t.price(prix,!!(res&&res.forfait)),t.pay,"",date&&h?t.ask:t.quand,"",t.bye,"Badr – Taxis Van Paris");
+  L.push("",t.price(prix,!!(res&&res.forfait)),t.pay,"",date&&h?t.ask:t.quand,"",t.bye,signe+" – Taxis Van Paris");
   $("msg").value=L.join("\n");majWa();
 }
 // 06… → 336… ; numéros étrangers : avec + ou 00
