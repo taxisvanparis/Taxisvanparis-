@@ -122,7 +122,7 @@ body{padding-top:0;padding-left:0;padding-right:0}
 .cnt2 .step{background:#fff}.rt .icb{color:var(--fg)}
 .bubble{box-shadow:0 8px 26px rgba(18,21,28,.09)}
 .bar{background:#fff;box-shadow:0 -6px 24px rgba(18,21,28,.10)}
-.bar>div{grid-template-columns:1.2fr 1fr;gap:10px}
+.bar>div{grid-template-columns:1fr 1.35fr;gap:10px}
 .bar .big{white-space:nowrap;padding:16px 6px;font-size:16px}
 .big.dk{background:#14161B;color:#fff}
 .toast{background:#14161B;color:#fff}
@@ -173,11 +173,11 @@ dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgb
     <div class="trip"><div class="line"><label class="lab">Nom du client (facultatif)<input id="nom" placeholder="Ex. M. Dupont" autocomplete="off" autocapitalize="words"></label><label class="lab">Téléphone WhatsApp (facultatif)<input id="tel" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label><label class="lab">Vol ou train (facultatif)<input id="vol" placeholder="Ex. AF1234"></label></div></div>
     <div class="langs" id="langs" style="justify-content:flex-start"></div>
     <textarea class="bubble" id="msg" aria-label="Message au client"></textarea>
-    <div class="acts"><button class="sec" id="copy">📋 Copier le message</button><button class="sec" id="resa">🗓️ Copier la réservation</button></div>
+    <div class="acts"><button class="sec" id="copy">📋 Copier le message</button><button class="sec" id="imgb">🖼️ Devis en image</button><button class="sec" id="lien">🔗 Copier le lien</button><button class="sec" id="resa" style="grid-column:1/-1">🗓️ Copier la réservation</button></div>
     <div class="langs" id="signe" style="justify-content:flex-start;align-items:center"><span class="small">Signé :</span><button type="button" data-s="Badr">Badr</button><button type="button" data-s="Ahmed">Ahmed</button></div>
   </section>
 </div>
-<div class="bar" id="bar" hidden><div><button class="big dk" id="imgb">Envoyer devis image</button><a class="big wa" id="wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div></div>
+<div class="bar" id="bar" hidden><div><a class="big dk" id="voir" target="_blank" rel="noopener">Voir le devis</a><a class="big wa" id="wa" target="_blank" rel="noopener">Envoyer</a></div></div>
 <dialog id="di" aria-label="Devis en image"><img id="dimg" alt="Devis pour le client"><div id="dcli" hidden><p id="dinfo" role="status"></p><a class="big wa" id="dwa" target="_blank" rel="noopener">💬 Ouvrir chez le client</a></div><div class="acts"><button class="big dk" id="dpart">Envoyer</button><button class="sec" id="dix">Fermer</button></div></dialog>
 <dialog id="dh" aria-label="Mes devis"><div class="top"><h2 style="margin:0">Mes devis</h2><button class="ghost" id="dhx">Fermer</button></div><div class="hi" id="hl"></div><button class="ghost" id="hv">Tout effacer</button></dialog>
 <script>
@@ -380,14 +380,14 @@ function prixVu(){$("prix").style.width=Math.max(2,$("prix").value.length)+.4+"c
 async function recalcul(){
   const n=++calcN,a=P.dep,b=P.arr;
   if(O.mad){
-    const c="mad"+(a?a.lat+","+a.lon:"")+N.h;if(c!==trajet){trajet=c;manuel=false}
+    const c="mad"+(a?a.lat+","+a.lon:"")+N.h;if(c!==trajet){trajet=c;manuel=false;ref=""}
     if(!a){res=null;manuel=false;$("prix").value="";prixVu();prixVeh(true);$("why").textContent="Choisis le lieu de prise en charge.";ecrire();return}
     const x=taux(veh);res=x?{prix:rond(x*N.h),forfait:""}:null;if(!manuel)$("prix").value=res?res.prix:"";prixVu();prixVeh(true);
     $("why").textContent=(manuel?"✏️ Prix modifié · ":"")+(x?N.h+" h × "+String(x).replace(".",",")+" €":manuel?N.h+" h de mise à disposition":"Mets ton tarif horaire, ou touche le prix pour le taper.");ecrire();return;
   }
   if(!a||!b){res=null;manuel=false;trajet="";$("prix").value="";prixVu();prixVeh(false);$("why").textContent="Choisis le départ et l'arrivée dans la liste.";ecrire();return}
   const c=[a.lat,a.lon,b.lat,b.lon].join();
-  if(c+O.ar!==trajet){trajet=c+O.ar;manuel=false;res=null}
+  if(c+O.ar!==trajet){trajet=c+O.ar;ref="";manuel=false;res=null}
   if(c!==kmCle){
     if(!manuel)$("prix").value="";$("why").textContent="Calcul du prix…";ecrire();
     const maps=await attendreMaps(),km=maps?await kmRoute(a,b):Math.round(gps(a.lat,a.lon,b.lat,b.lon)*1.35);
@@ -413,22 +413,31 @@ en:{ok:"We are available for your hourly chauffeur service. Here are the details
 es:{ok:"Estamos disponibles para su servicio de chófer por horas. Estos son los detalles:",pc:"Recogida:",n:"Servicio por horas:",s:"Servicio por horas",u:"Duración",w:"Con chófer",h:n=>n+" hora"+(n>1?"s":""),p:(p,h)=>`💶 Precio: *${p} € todo incluido* por ${h}.`},
 it:{ok:"Siamo disponibili per il suo servizio a disposizione con autista. Ecco i dettagli:",pc:"Presa in carico:",n:"Servizio a disposizione:",s:"Servizio a disposizione",u:"Durata",w:"Con autista",h:n=>n+(n>1?" ore":" ora"),p:(p,h)=>`💶 Prezzo: *${p} € tutto incluso* per ${h}.`},
 ar:{ok:"نحن متاحون لخدمة سيارة مع سائق بالساعة. إليكم التفاصيل:",pc:"مكان الانطلاق:",n:"خدمة بالساعة:",s:"خدمة بالساعة",u:"المدة",w:"مع سائق",h:n=>n===1?"ساعة واحدة":n===2?"ساعتان":n+(n<=10?" ساعات":" ساعة"),p:(p,h)=>`💶 السعر: *${p} يورو شامل كل شيء* (${h}).`}};
+const VOIR={fr:"👉 Voir et confirmer votre devis :",en:"👉 View and confirm your quote:",es:"👉 Ver y confirmar su presupuesto:",it:"👉 Vedi e conferma il preventivo:",ar:"👉 لعرض السعر وتأكيد الحجز:"};
+// Devis en ligne : tout est dans le lien (rien n'est enregistré sur un serveur), sans le téléphone du client
+let ref="";const numRef=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return z(d.getDate())+z(d.getMonth()+1)+"-"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};
+function lienDevis(){
+  if(!ref)ref=numRef();
+  const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,O.siege?1:0,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr")];
+  return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
 function ecrire(){
   const t=T[lang],date=$("date").value,h=$("heure").value,d2=$("date2").value,h2=$("heure2").value,prix=$("prix").value.trim();
-  const pret=!!(P.dep&&(O.mad||P.arr)&&prix),m=MD[lang],pg=$("prog").value.trim();$("rep").hidden=$("bar").hidden=!pret;if(!pret)return;
+  const pret=!!(P.dep&&(O.mad||P.arr)&&prix),m=MD[lang],pg=$("prog").value.trim();$("rep").hidden=$("bar").hidden=!pret;if(!pret){if(!P.dep)ref="";return}
+  const url=lienDevis();$("voir").href=url;
   const nom=$("nom").value.trim(),L=[nom?t.hi.replace(/[,:،]$/,m=>" "+nom+m):t.hi,"",O.mad?m.ok:t.ok,"","📍 "+(O.mad?m.pc+" ":"")+lieu("dep"),O.mad?"⏱️ "+m.n+" "+m.h(N.h):"🏁 "+lieu("arr")];if(O.mad&&pg)L.push("🗺️ "+pg);
   if(date)L.push("📅 "+quand(t,date,h));
   if(O.ar&&!O.mad)L.push("🔁 "+(d2?t.ret+" "+quand(t,d2,h2):t.rt.charAt(0).toUpperCase()+t.rt.slice(1)));
   L.push("👨‍👩‍👧 "+t.pax(N.pax)+(N.bag?" · 🧳 "+t.bag(N.bag):""),(veh==="Van"?"🚐 ":"🚗 ")+t.veh[veh]);
   if(O.siege)L.push(t.seat);
   const vol=$("vol").value.trim();if(vol)L.push(t.flight(vol.toUpperCase()));
-  L.push("",O.mad?m.p(prix,m.h(N.h)):t.price(prix,!!(res&&res.forfait),O.ar?t.rt:""),t.pay,"",date&&h&&(O.mad||!O.ar||d2&&h2)?t.ask:t.quand,"",t.bye,signe+" – Taxis Van Paris");
+  L.push("",O.mad?m.p(prix,m.h(N.h)):t.price(prix,!!(res&&res.forfait),O.ar?t.rt:""),t.pay,"",date&&h&&(O.mad||!O.ar||d2&&h2)? t.ask:t.quand,"",VOIR[lang],url,"",t.bye,signe+" – Taxis Van Paris");
   $("msg").value=L.join("\n");majWa();
 }
 // 06… → 336… ; numéros étrangers : avec + ou 00
 function numero(){let n=$("tel").value.replace(/\(0\)/g,"").replace(/[^\d+]/g,"");n=n.startsWith("+")?n.slice(1):n.startsWith("00")?n.slice(2):/^0\d{9}$/.test(n)?"33"+n.slice(1):n;n=n.replace(/\D/g,"");return /^[1-9]\d{7,14}$/.test(n)?n:""}
-function majWa(){const m=$("msg");m.style.height="auto";m.style.height=m.scrollHeight+4+"px";const n=numero();$("wa").href="https://wa.me/"+n+"?text="+encodeURIComponent(m.value);$("wa").textContent=n?"💬 Au client":"💬 WhatsApp"}
+function majWa(){const m=$("msg");m.style.height="auto";m.style.height=m.scrollHeight+4+"px";const n=numero();$("wa").href="https://wa.me/"+n+"?text="+encodeURIComponent(m.value);$("wa").textContent=n?"💬 Envoyer au client":"💬 Envoyer"}
 $("tel").addEventListener("input",majWa);
 // Un numéro tapé dans la case nom est rangé dans la case téléphone
 $("nom").addEventListener("change",()=>{const v=$("nom").value.trim();if(/^[+\d][\d\s().-]{7,}$/.test(v)&&!$("tel").value.trim()){$("tel").value=v;$("nom").value="";ecrire();toast("Numéro mis dans la case téléphone")}});
@@ -436,6 +445,7 @@ $("msg").addEventListener("input",majWa);
 const copier=(txt,ok)=>(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok),()=>{$("msg").select();toast("Copie refusée : sélectionne le texte")});
 $("copy").onclick=()=>{garder();copier($("msg").value,"Message copié ✓")};
 $("wa").addEventListener("click",()=>garder());
+$("lien").onclick=()=>{garder();copier($("voir").href,"Lien du devis copié ✓")};
 
 /* Devis en image : dessiné sur le téléphone, à partager dans WhatsApp */
 const I={fr:{t:"DEVIS",f:"Pour",d:"Départ",a:"Arrivée",q:"Date",r:"Retour",v:"Véhicule",p:"Passagers",b:"Valises",s:"Siège enfant offert",x:"Prix tout compris",k:"Paiement à bord par carte ou en espèces",o:"À confirmer"},
