@@ -128,6 +128,7 @@ body{padding-top:0;padding-left:0;padding-right:0}
 .toast{background:#14161B;color:#fff}
 dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgba(18,21,28,.2)}
 #di{max-height:92dvh;padding:12px}#di img{width:auto;max-width:100%;max-height:calc(92dvh - 100px);margin:0 auto}
+#di.cli img{max-height:calc(92dvh - 230px)}#dinfo{margin:12px 4px 10px;font-size:15px;line-height:1.4;text-align:center}
 #di .acts{margin-top:12px}#di .big,#di .sec{padding:15px 8px;font-size:16px;border-radius:14px;white-space:nowrap}
 .mode{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;margin:12px 12px 0;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
 .mode button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14.5px;color:var(--muted);cursor:pointer;padding:4px}
@@ -177,7 +178,7 @@ dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgb
   </section>
 </div>
 <div class="bar" id="bar" hidden><div><button class="big dk" id="imgb">Envoyer devis image</button><a class="big wa" id="wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div></div>
-<dialog id="di" aria-label="Devis en image"><img id="dimg" alt="Devis pour le client"><div class="acts"><button class="big dk" id="dpart">Envoyer</button><button class="sec" id="dix">Fermer</button></div></dialog>
+<dialog id="di" aria-label="Devis en image"><img id="dimg" alt="Devis pour le client"><div id="dcli" hidden><p id="dinfo" role="status"></p><a class="big wa" id="dwa" target="_blank" rel="noopener">💬 Ouvrir chez le client</a></div><div class="acts"><button class="big dk" id="dpart">Envoyer</button><button class="sec" id="dix">Fermer</button></div></dialog>
 <dialog id="dh" aria-label="Mes devis"><div class="top"><h2 style="margin:0">Mes devis</h2><button class="ghost" id="dhx">Fermer</button></div><div class="hi" id="hl"></div><button class="ghost" id="hv">Tout effacer</button></dialog>
 <script>
 (function(){
@@ -480,9 +481,14 @@ async function dessinerDevis(){
 }
 $("imgb").onclick=async()=>{
   $("imgb").disabled=true;
-  try{const cv=await dessinerDevis(),b=await new Promise(ok=>cv.toBlob(ok,"image/png"));fichier=new File([b],"Devis-Taxis-Van-Paris.png",{type:"image/png"});
+  // Avec un numéro : l'image est copiée, puis WhatsApp s'ouvre chez le client (WhatsApp n'accepte pas d'image dans un lien)
+  const num=numero(),bl=dessinerDevis().then(cv=>new Promise((ok,ko)=>cv.toBlob(x=>x?ok(x):ko(),"image/png")));let copie=Promise.resolve(false);
+  if(num)try{copie=navigator.clipboard.write([new ClipboardItem({"image/png":bl})]).then(()=>true,()=>false)}catch(e){}
+  try{const b=await bl;fichier=new File([b],"Devis-Taxis-Van-Paris.png",{type:"image/png"});
     if($("dimg").src)URL.revokeObjectURL($("dimg").src);$("dimg").src=URL.createObjectURL(b);
-    $("dpart").textContent=navigator.canShare&&navigator.canShare({files:[fichier]})?"Envoyer":"Enregistrer";$("di").showModal()}
+    const c=await copie;$("dcli").hidden=!(num&&c);$("di").classList.toggle("cli",!!(num&&c));$("dwa").href="https://wa.me/"+num;$("dinfo").textContent="Image copiée ✓ Dans WhatsApp, reste appuyé sur la case du message, puis touche Coller.";
+    if(num&&!c)toast("Copie refusée : choisis le client dans WhatsApp");
+    $("dpart").textContent=navigator.canShare&&navigator.canShare({files:[fichier]})?(num&&c?"Partager":"Envoyer"):"Enregistrer";$("di").showModal()}
   catch(e){toast("L'image n'a pas pu être créée")}
   $("imgb").disabled=false;
 };
@@ -491,6 +497,7 @@ $("dpart").onclick=async()=>{
   if(navigator.canShare&&navigator.canShare({files:[fichier]})){try{await navigator.share({files:[fichier]})}catch(e){}}
   else{const a=document.createElement("a");a.href=$("dimg").src;a.download=fichier.name;a.click()}
 };
+$("dwa").addEventListener("click",()=>garder());
 $("dix").onclick=()=>$("di").close();
 
 /* Bloc pour la saisie IA du tableau de bord (sans prix) */
