@@ -105,7 +105,7 @@ h2{font:800 20px/1.2 var(--display);margin:8px 0 0}
   <section id="rep" class="wrap" style="margin:0;width:100%" hidden>
     <h2>Devis pour le client</h2>
     <div class="langs" id="langs" style="justify-content:flex-start"></div>
-    <div class="trip"><div class="line"><input id="tel" type="tel" inputmode="tel" placeholder="Numéro du client (facultatif)" aria-label="Numéro WhatsApp du client"><input id="vol" placeholder="N° de vol ou de train (facultatif)" aria-label="Numéro de vol ou de train"></div></div>
+    <div class="trip"><div class="line"><input id="nom" placeholder="Nom du client (facultatif)" aria-label="Nom du client" autocomplete="off" autocapitalize="words"><input id="tel" type="tel" inputmode="tel" placeholder="Numéro du client (facultatif)" aria-label="Numéro WhatsApp du client"><input id="vol" placeholder="N° de vol ou de train (facultatif)" aria-label="Numéro de vol ou de train"></div></div>
     <textarea class="bubble" id="msg" aria-label="Réponse au client"></textarea>
     <a class="big wa" id="wa" target="_blank" rel="noopener">📲 Envoyer sur WhatsApp</a>
     <button class="sec" id="copy">📋 Copier</button>
@@ -294,7 +294,7 @@ async function recalcul(){
   ecrire();
 }
 $("heure").addEventListener("change",recalcul);$("siege").addEventListener("change",recalcul);
-$("date").addEventListener("change",ecrire);$("vol").addEventListener("input",ecrire);$("prix").addEventListener("input",()=>{manuel=true;prixVu();if(res)recalcul();else ecrire()});$("prix").addEventListener("focus",()=>$("prix").select());
+$("date").addEventListener("change",ecrire);$("vol").addEventListener("input",ecrire);$("nom").addEventListener("input",ecrire);$("prix").addEventListener("input",()=>{manuel=true;prixVu();if(res)recalcul();else ecrire()});$("prix").addEventListener("focus",()=>$("prix").select());
 $("auto").onclick=()=>{manuel=false;recalcul()};
 const pas=d=>{$("prix").value=Math.max(0,(parseFloat(String($("prix").value).replace(",","."))||0)+d);manuel=true;prixVu();if(res)recalcul();else ecrire()};
 $("minus").onclick=()=>pas(-5);$("plus").onclick=()=>pas(5);
@@ -303,7 +303,7 @@ $("minus").onclick=()=>pas(-5);$("plus").onclick=()=>pas(5);
 function ecrire(){
   const t=T[lang],dep=$("dep").value.trim(),arr=$("arr").value.trim(),date=$("date").value,h=$("heure").value,prix=$("prix").value.trim();
   $("rep").hidden=!(dep&&arr&&prix);if($("rep").hidden)return;
-  const L=[t.hi,"",t.ok,"","📍 "+court(dep),"🏁 "+court(arr)];
+  const nom=$("nom").value.trim(),L=[nom?t.hi.replace(/[,:،]$/,m=>" "+nom+m):t.hi,"",t.ok,"","📍 "+court(dep),"🏁 "+court(arr)];
   if(date){const dt=new Date(date+"T"+(h||"12:00"));L.push("📅 "+dt.toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:""))}
   L.push("👨‍👩‍👧 "+t.pax(N.pax)+(N.bag?" · 🧳 "+t.bag(N.bag):""),"🚐 "+t.veh[veh]);
   if($("siege").checked)L.push(t.seat);
@@ -317,7 +317,7 @@ function majWa(){const m=$("msg");m.style.height="auto";m.style.height=m.scrollH
 $("tel").addEventListener("input",majWa);
 $("msg").addEventListener("input",majWa);
 $("copy").onclick=()=>{(navigator.clipboard?navigator.clipboard.writeText($("msg").value):Promise.reject()).then(()=>toast("Copié ✓"),()=>{$("msg").select()})};
-$("new").onclick=()=>{N.pax=1;N.bag=0;veh="Berline";["date","heure","vol","tel"].forEach(i=>$(i).value="");$("siege").checked=false;dessiner();P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);scrollTo(0,0)};
+$("new").onclick=()=>{N.pax=1;N.bag=0;veh="Berline";["date","heure","vol","tel","nom"].forEach(i=>$(i).value="");$("siege").checked=false;dessiner();P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);scrollTo(0,0)};
 dessinerLangs();dessiner();recalcul();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();

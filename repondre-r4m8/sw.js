@@ -1,4 +1,4 @@
-const CACHE = 'repondre-v5';
+const CACHE = 'repondre-v6';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (req.mode === 'navigate' && url.origin === location.origin) {
     e.respondWith(caches.open(CACHE).then(async c => {
-      const net = fetch(req);
+      const net = fetch(url.href, { cache: 'no-store' }); // toujours la dernière version
       const quick = await Promise.race([net.catch(() => null), new Promise(res => setTimeout(() => res(null), 3000))]);
       if (quick && quick.ok) { if (!url.search) c.put('index.html', quick.clone()); return quick; }
       return (await c.match('index.html')) || net;
