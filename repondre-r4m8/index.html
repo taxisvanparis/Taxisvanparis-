@@ -146,6 +146,11 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
   const gareParis = p => GARES.some(g => gps(p.lat, p.lon, g[0], g[1]) < 0.7) || /\bgare\b/.test(low(p));
   const zone = p => ["75", "92", "93", "94"].indexOf(p.dept) >= 0;
 
+  // Maximum gare parisienne ⇄ villes listées : 100 € jusqu'à 7 passagers, 120 € à 8 (même règle que le site)
+  const VILLES_CAP = ['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre'];
+  const capNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’]/g, " ").trim();
+  const capVille = p => String(p.address || "").split(",").some(x => VILLES_CAP.includes(capNorm(x).replace(/^(.*\s)?\d{5}\s+/, "")));
+  const capGare = p => /\bgare\b/.test(low(p)) && GARES.some(g => gps(p.lat, p.lon, g[0], g[1]) < 0.7);
   function tarif(dep, arr, km, van, pax, heure, siege) {
     const cr = creuse(heure), supp = pax > 3 ? (pax - 3) * 5.5 : 0;
     let total = 15 + montantKm(km, cr) + supp, forfait = "", fGare = false;
@@ -165,6 +170,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
     if ((/cr[ée]teil|94000/.test(low(dep)) && orly(arr)) || (orly(dep) && /cr[ée]teil|94000/.test(low(arr)))) total = Math.max(total, 60);
     if (van && pax <= 4 && (!forfait || fGare)) total += 10;
     if (van) { const enParis = p => gareParis(p) || p.dept === "75"; if ((gareParis(dep) && !enParis(arr)) || (gareParis(arr) && !enParis(dep))) total = Math.max(total, 70); }
+    if ((capGare(dep) && capVille(arr)) || (capGare(arr) && capVille(dep))) total = Math.min(total, pax >= 8 ? 120 : 100);
     return { prix: Math.round(total), forfait, km };
   }
 

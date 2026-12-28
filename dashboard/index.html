@@ -98,12 +98,13 @@
   }
   #sidebar .brand{color:#fff;font-size:20px;margin:0 0 2px;}
   #sidebar .brand-sub{color:var(--gold-soft);font-size:12px;margin-bottom:32px;display:block;}
-  .nav-item{
+  .nav-item,.nav-lien{
     display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:8px;
     color:#C7CCDA;text-decoration:none;font-size:14px;margin-bottom:4px;background:none;
     border:none;width:100%;text-align:left;
   }
-  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-lien{text-decoration:none;box-sizing:border-box;}
+  .nav-item:hover,.nav-lien:hover{background:rgba(255,255,255,.06);color:#fff;}
   .nav-item.active{background:rgba(201,151,74,.18);color:#fff;}
   .nav-item .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:0;}
   .nav-item.active .dot{opacity:1;}
@@ -348,7 +349,7 @@
   .btn-primary:hover{background:var(--gold-soft);}
   #sidebar{background:#0E0E11;border-right:1px solid var(--border);}
   #sidebar .brand{color:var(--text);}
-  .nav-item{color:var(--muted);}
+  .nav-item,.nav-lien{color:var(--muted);}
   .nav-item.active{background:rgba(201,162,75,.14);color:var(--gold-soft);}
   #topbar{background:var(--bg);border-bottom:1px solid var(--border);}
   #topbar h1{font-size:clamp(22px,5vw,28px);}
@@ -658,6 +659,7 @@
     <button class="nav-item" data-tab="chauffeurs"><span class="dot"></span>Chauffeurs</button>
     <button class="nav-item" data-tab="facturation"><span class="dot"></span>Facturation</button>
     <button class="nav-item" data-tab="partage"><span class="dot"></span>Partage WhatsApp</button>
+    <a class="nav-lien" id="nav-repondre" href="../repondre-r4m8/" target="_blank" rel="noopener">💬 Répondre à un client</a>
     <div id="sidebar-footer">
       <button type="button" id="btn-theme"></button>
       <div class="who"><strong id="admin-name">—</strong><span id="admin-email">—</span></div>
