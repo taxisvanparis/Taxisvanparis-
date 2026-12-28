@@ -288,7 +288,7 @@ var TVP = (function(){
   // Forfait Nanterre ⇄ CDG : berline 75 €, van 90 € jusqu'à 6 passagers, 100 € à 7, 105 € à 8
   function nanterreCDG(a,b){function n(p){return !!p&&[p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return String(x||'').toLowerCase().replace(/^(.*\s)?\d{5}\s+/,'').trim()==='nanterre';});}
     function c(p){return !!p&&dg(p.lat,p.lon,49.0097,2.5479)<8;}return (n(a)&&c(b))||(c(a)&&n(b));}
-  function price(dep,arr,pax,veh,heure){
+  function price(dep,arr,pax,veh,heure,siege){
     var km=Math.round(dg(dep.lat,dep.lon,arr.lat,arr.lon)*1.35), c=creuse(heure);
     var gare=false, supp=pax>3?(pax-3)*5.5:0, total=15+kmPrice(km,c)+supp, fixed=false;
     var dP=forfaitZone(dep), aP=forfaitZone(arr);
@@ -311,7 +311,9 @@ var TVP = (function(){
     }
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&isOrly(arr))||(isOrly(dep)&&crt(arr))) total=Math.max(total,60);
-    if(veh==='van'&&(!fixed||gare)) total=pax<=4?total+10:Math.max(total,price(dep,arr,4,veh,heure).total); // van : 10 € de plus que la berline
+    if(dep.dept==='75'&&arr.dept==='75') total=Math.max(total,siege?50:40); // minimum Paris → Paris (van : +10 € ci-dessous)
+    if(veh==='van'&&(!fixed||gare)) total=pax<=4?total+10:Math.max(total,price(dep,arr,4,veh,heure,siege).total); // van : 10 € de plus que la berline
+    if(veh==='van'&&((capGare(dep)&&arr.dept!=='75')||(capGare(arr)&&dep.dept!=='75'))) total=Math.max(total,70); // gare ⇄ banlieue en van
     if(capStation(dep,arr)) total=Math.min(total,pax>=8?120:100);
     return {total:Math.round(total*100)/100, fixed:fixed||capped, km:km, creuse:c};
   }
@@ -388,7 +390,7 @@ var TVP = (function(){
   var last=null;
   function amount(){
     var p=+$('bk-pax').value, v=veh();
-    if(P.from&&P.to&&window.TVP){last=TVP.price(P.from,P.to,p,v==='sedan'?'berline':'van',$('bk-time').value);return last.total}
+    if(P.from&&P.to&&window.TVP){last=TVP.price(P.from,P.to,p,v==='sedan'?'berline':'van',$('bk-time').value,$('bk-kids')&&$('bk-kids').value!=='0');return last.total}
     last=null;
     if(!dir.p||typed.from||typed.to) return null;
     if(v==='sedan') return dir.p[0];
@@ -405,6 +407,7 @@ var TVP = (function(){
   }
   ['bk-pax','bk-veh','bk-time'].forEach(function(id){$(id).addEventListener('change',price)});
   $('bk-pax').addEventListener('change',function(){veh();price()});
+  if($('bk-kids')) $('bk-kids').addEventListener('change',function(){price()});
   function val(id){var e=$(id);return e?e.value.trim():''}
   function place(side){
     var c=dir[side], v=val('bk-'+side);

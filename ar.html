@@ -34,7 +34,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta property="og:type" content="website"/>
   <meta property="og:url" content="https://taxisvanparis.fr/ar.html"/>
   <meta property="og:title" content="تاكسي فان في باريس مع مقعد أطفال — فان 8 مقاعد وسيدان 24/24"/>
-  <meta property="og:description" content="تاكسي سيدان وفان في باريس. نقل من وإلى مطارات شارل ديغول وأورلي وبوفيه. متوفر 24/24 و7/7. حجز عبر الإنترنت في دقيقة واحدة. رحلات داخل باريس من 50 €."/>
+  <meta property="og:description" content="تاكسي سيدان وفان في باريس. نقل من وإلى مطارات شارل ديغول وأورلي وبوفيه. متوفر 24/24 و7/7. حجز عبر الإنترنت في دقيقة واحدة. رحلات داخل باريس من 40 €."/>
   <meta property="og:locale" content="ar_AR"/>
   <meta property="og:locale:alternate" content="fr_FR"/>
   <meta property="og:locale:alternate" content="en_GB"/>
@@ -694,7 +694,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div></div></div>
   <div class="esc-wrap"><a class="esc-band" href="/paris-layover-tour.html"><div class="ph" role="img" aria-label="زوروا باريس بين رحلتين"></div><div class="tx"><span class="k">✈️ توقف طويل في مطار شارل ديغول أو أورلي؟</span><span class="t">زوروا باريس بين رحلتين</span><p class="d">نستقبلكم في المطار، جولة في باريس حسب رغبتكم، ونعيدكم في الوقت المناسب لرحلتكم التالية. أرسلوا لنا أرقام رحلاتكم ونتكفل بالباقي.</p><span class="b">اكتشفوا العرض ←</span></div></a></div>
   <div class="stats-band">
-    <div class="stat-item"><div class="stat-num">من 50€</div><div class="stat-label">رحلات داخل باريس</div></div>
+    <div class="stat-item"><div class="stat-num">من 40€</div><div class="stat-label">رحلات داخل باريس</div></div>
     <div class="stat-item"><div class="stat-num">24h</div><div class="stat-label">متوفرون دائماً</div></div>
     <div class="stat-item"><div class="stat-num">8</div><div class="stat-label">ركاب كحد أقصى</div></div>
     
@@ -2053,14 +2053,14 @@ forfaitGare = true;
     if ((estCreteil(depAddr) && isOrly(arrAddr, 'arr')) || (isOrly(depAddr, 'dep') && estCreteil(arrAddr))) { total = Math.max(total, 60); tot4 = Math.max(tot4, 60); }
   }
 
-  // ── Minimum Paris → Paris (75 → 75) : 50 € sans siège, 60 € avec siège bébé / rehausseur ──
+  // ── Minimum Paris → Paris (75 → 75) : berline 40 €, van 50 € ; +10 € avec siège bébé / rehausseur ──
   {
     const intraParis = id => {
       if (depts[id]) return depts[id] === '75';
       return /(^|,\s*)paris(\s*,|\s*$|\s+france)/i.test((coords[id] && coords[id].address) || '');
     };
     const avecSiege = ['so-bebe', 'so-reh', 'so-combi'].some(i => { const e = document.getElementById(i); return e && e.classList.contains('checked'); });
-    if (intraParis('dep') && intraParis('arr')) { total = Math.max(total, avecSiege ? 60 : 50); tot4 = Math.max(tot4, avecSiege ? 60 : 50); }
+    if (intraParis('dep') && intraParis('arr')) { total = Math.max(total, avecSiege ? 50 : 40); tot4 = Math.max(tot4, avecSiege ? 50 : 40); }
   }
 
   // ── Van pour 1 à 4 personnes : toujours au moins 10 € de plus qu'en berline ──
@@ -2912,7 +2912,7 @@ window.initGooglePlaces = window.initGooglePlaces || function(){};
     var d=document.createElement("div"); d.className="h2-in";
     d.innerHTML='<h1 class="h2-sr">'+T.h1+'</h1><div class="h2-t" aria-hidden="true"></div>'+
       '<div class="h2-chips"><span><b>★★★★★</b> '+T.c[0]+'</span><span>✓ '+T.c[1]+'</span><span>👶 '+T.c[2]+'</span></div>'+
-      '<p class="h2-prix">'+T.p[0]+' <b>75 €</b> · '+T.p[1]+' <b>70 €</b> · '+T.p[2]+' <b>60 €</b></p>'+
+      '<p class="h2-prix">'+T.p[0]+' <b>75 €</b> · '+T.p[1]+' <b>70 €</b> · '+T.p[2]+' <b>50 €</b></p>'+
       '<div class="hq"><span class="lab">'+T.dep+'</span><div id="hq-dep"></div><span class="lab">'+T.arr+'</span><div id="hq-arr"></div>'+
       '<div class="pax1"><span class="lab" style="margin:0">'+T.pax+'</span><div class="stp"><button type="button" data-d="-1" aria-label="-">−</button><output id="hq-pax">1</output><button type="button" data-d="1" aria-label="+">+</button></div></div>'+
       '<span class="lab">'+T.veh+'</span><div class="vsel"><button type="button" class="vc on" data-v="berline"><span class="ck">✓</span><img alt="" src="'+vbImg+'"><span class="vb"><b>'+T.vb[0]+'</b><small>'+T.vb[1]+'</small></span></button>'+

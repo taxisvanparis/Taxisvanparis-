@@ -375,7 +375,7 @@ textarea{min-height:64px;resize:vertical}
   function disney(p){ return /disney|chessy|marne[- ]la[- ]vall|77700|77777|val d.europe|serris|magny[- ]le[- ]hongre|bailly[- ]romainvilliers|coupvray/i.test((p.address||"").toLowerCase())||gps(p.lat,p.lon,48.8722,2.7758)<6; }
   // Paris intra-muros (75) : code postal 75xxx, ou adresse « …, Paris » sans autre département
   function intraParis(p){ if(!p) return false; if(p.dept) return p.dept==="75"; return /(^|,\s*)paris(\s*,|\s*$|\s+france)/i.test(p.address||""); }
-  var MIN_PARIS=50, MIN_PARIS_SIEGE=60; // minimum Paris → Paris, sans / avec siège enfant (avant commission)
+  var MIN_PARIS=40, MIN_PARIS_SIEGE=50; // minimum Paris → Paris en berline, sans / avec siège enfant (avant commission) ; van : +10 €
   function zone(p){ return p&&["75","92","93","94"].indexOf(p.dept)>=0; }
 
   // Plafond gare parisienne ⇄ villes listées (100 € jusqu'à 7 passagers, 120 € à 8, calcul interne)
@@ -408,7 +408,7 @@ textarea{min-height:64px;resize:vertical}
       var gv=van&&pax>=6, plafond=dist<29?(gv?95:85):(gv?110:100);
       if(total>plafond) total=plafond;
     }
-    if(intraParis(dep)&&intraParis(arr)) total=Math.max(total,siege?MIN_PARIS_SIEGE:MIN_PARIS);
+    if(intraParis(dep)&&intraParis(arr)) total=Math.max(total,(siege?MIN_PARIS_SIEGE:MIN_PARIS)+(van?10:0));
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&orly(arr))||(orly(dep)&&crt(arr))) total=Math.max(total,60);
     return {dist:dist,prix:Math.round((capStation(dep,arr)?Math.min(total+COM,pax>=8?120:100):total+COM)*100)/100};

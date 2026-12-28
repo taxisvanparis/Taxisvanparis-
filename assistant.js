@@ -45,7 +45,7 @@
     "- Aéroport CDG ⇄ Disneyland Paris (parcs et hôtels Disney) : 90 € / 100 € / 115 €",
     "- Aéroport Orly ⇄ Disneyland Paris (parcs et hôtels Disney) : 105 € / 115 € / 130 €",
     "- Gare parisienne ⇄ Paris : 50 € en berline, 60 € en van",
-    "- Course dans Paris : minimum 50 € en berline (60 € avec siège enfant), minimum 60 € en van (70 € avec siège enfant)",
+    "- Course dans Paris : minimum 40 € en berline (50 € avec siège enfant), minimum 50 € en van (60 € avec siège enfant)",
     "- Gare parisienne ⇄ banlieue en van : minimum 70 €",
     "« Paris » pour ces prix = Paris intra-muros et les villes limitrophes (Boulogne, Neuilly, Levallois, Issy, Montreuil, Vincennes, Saint-Ouen, etc.).",
     "Pour TOUT autre trajet (banlieue, Paris ⇄ Disneyland, Versailles, province…), le prix dépend de la distance réelle : NE DONNE JAMAIS DE CHIFFRE INVENTÉ.",

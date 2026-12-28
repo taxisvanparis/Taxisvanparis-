@@ -240,7 +240,7 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
     else if (aP && beauvais(dep)) { total = !van ? 185 : pax <= 6 ? 198 : 215; forfait = "Beauvais → Paris"; }
     else if ((dP && gareParis(arr)) || (aP && gareParis(dep)) || (gareParis(dep) && gareParis(arr))) { total = 50 + supp; forfait = "gare"; fGare = true; }
     if (!forfait && zone(dep) && zone(arr)) { const gv = van && pax >= 6, plafond = km < 29 ? (gv ? 95 : 85) : (gv ? 110 : 100); total = Math.min(total, plafond); }
-    if (dep.dept === "75" && arr.dept === "75") total = Math.max(total, siege ? 60 : 50);
+    if (dep.dept === "75" && arr.dept === "75") total = Math.max(total, siege ? 50 : 40);
     if ((/^cr[ée]teil$/i.test(dep.city || "") && orly(arr)) || (orly(dep) && /^cr[ée]teil$/i.test(arr.city || ""))) total = Math.max(total, 60);
     if (van && (!forfait || fGare)) total = pax <= 4 ? total + 10 : Math.max(total, tarif(dep, arr, km, van, 4, heure, siege).prix);
     if (van) { const enParis = p => gareParis(p) || p.dept === "75"; if ((gareParis(dep) && !enParis(arr)) || (gareParis(arr) && !enParis(dep))) total = Math.max(total, 70); }
