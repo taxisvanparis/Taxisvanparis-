@@ -1961,7 +1961,14 @@ let forfaitGare = false;
   // Roissy ⇄ Orly : forfait 80 € berline, 109 € van
   const roissyOrly = (isRoissy(depAddr, 'dep') && (aerotype === 'orly' || isOrly(arrAddr, 'arr')))
                   || (isOrly(depAddr, 'dep') && (aerotype === 'roissy' || isRoissy(arrAddr, 'arr')));
-  if (cdgDisney) {
+  // Forfait Nanterre ⇄ CDG : berline 75 €, van 90 € jusqu'à 6 passagers, 100 € à 7, 105 € à 8
+  function nanterreCDG(a,b){function n(p){return !!p&&[p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return String(x||'').toLowerCase().replace(/^(.*\s)?\d{5}\s+/,'').trim()==='nanterre';});}
+    function c(p){return !!p&&distGPS(p.lat,p.lon,49.0097,2.5479)<8;}return (n(a)&&c(b))||(c(a)&&n(b));}
+  if (nanterreCDG(coords.dep, coords.arr)) {
+    total = vehicule === 'berline' ? 75 : pax <= 6 ? 90 : pax === 7 ? 100 : 105;
+    forfaitApplique = true;
+  }
+  else if (cdgDisney) {
     total = vehicule === 'berline' ? 90 : (pax <= 5 ? 100 : 115);
     forfaitApplique = true;
   }

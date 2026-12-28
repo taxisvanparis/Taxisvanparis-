@@ -41,6 +41,7 @@
     "- Paris → Aéroport Beauvais : 175 € / 188 € / 205 € (van jusqu'à 6 pers. à 188 €)",
     "- Aéroport Beauvais → Paris : 185 € / 198 € / 215 €",
     "- CDG ⇄ Orly : 80 € en berline, 109 € en van",
+    "- Nanterre ⇄ Aéroport CDG : 75 € en berline, 90 € en van jusqu'à 6 pers., 100 € à 7 pers., 105 € à 8 pers.",
     "- Aéroport CDG ⇄ Disneyland Paris (parcs et hôtels Disney) : 90 € / 100 € / 115 €",
     "- Aéroport Orly ⇄ Disneyland Paris (parcs et hôtels Disney) : 105 € / 115 € / 130 €",
     "- Gare parisienne ⇄ Paris : 50 € en berline, 60 € en van",

@@ -122,12 +122,13 @@ body{padding-top:0;padding-left:0;padding-right:0}
 .cnt2 .step{background:#fff}.rt .icb{color:var(--fg)}
 .bubble{box-shadow:0 8px 26px rgba(18,21,28,.09)}
 .bar{background:#fff;box-shadow:0 -6px 24px rgba(18,21,28,.10)}
-.bar>div{grid-template-columns:1fr 1.25fr;gap:10px}
-.bar .big{white-space:nowrap;padding:16px 8px;font-size:16px}
+.bar>div{grid-template-columns:1.2fr 1fr;gap:10px}
+.bar .big{white-space:nowrap;padding:16px 6px;font-size:16px}
 .big.dk{background:#14161B;color:#fff}
 .toast{background:#14161B;color:#fff}
 dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgba(18,21,28,.2)}
-#di .acts{margin-top:12px}
+#di{max-height:92dvh;padding:12px}#di img{width:auto;max-width:100%;max-height:calc(92dvh - 100px);margin:0 auto}
+#di .acts{margin-top:12px}#di .big,#di .sec{padding:15px 8px;font-size:16px;border-radius:14px;white-space:nowrap}
 .mode{display:grid;grid-template-columns:1fr 1.25fr;gap:4px;margin:12px 12px 0;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px}
 .mode button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14.5px;color:var(--muted);cursor:pointer;padding:4px}
 .mode button[aria-pressed="true"]{background:#14161B;color:#fff}
@@ -168,15 +169,15 @@ dialog img{display:block;width:100%;border-radius:14px;box-shadow:0 6px 22px rgb
   </div>
 
   <section id="rep" class="wrap" style="margin:0;width:100%" hidden>
-    <div class="trip"><div class="line"><input id="nom" placeholder="Nom du client (facultatif)" aria-label="Nom du client" autocomplete="off" autocapitalize="words"><input id="tel" type="tel" inputmode="tel" placeholder="Numéro du client (facultatif)" aria-label="Numéro WhatsApp du client"><input id="vol" placeholder="N° de vol ou de train (facultatif)" aria-label="Numéro de vol ou de train"></div></div>
+    <div class="trip"><div class="line"><label class="lab">Nom du client (facultatif)<input id="nom" placeholder="Ex. M. Dupont" autocomplete="off" autocapitalize="words"></label><label class="lab">Téléphone WhatsApp (facultatif)<input id="tel" type="tel" inputmode="tel" placeholder="Ex. 06 12 34 56 78"></label><label class="lab">Vol ou train (facultatif)<input id="vol" placeholder="Ex. AF1234"></label></div></div>
     <div class="langs" id="langs" style="justify-content:flex-start"></div>
     <textarea class="bubble" id="msg" aria-label="Message au client"></textarea>
     <div class="acts"><button class="sec" id="copy">📋 Copier le message</button><button class="sec" id="resa">🗓️ Copier la réservation</button></div>
     <div class="langs" id="signe" style="justify-content:flex-start;align-items:center"><span class="small">Signé :</span><button type="button" data-s="Badr">Badr</button><button type="button" data-s="Ahmed">Ahmed</button></div>
   </section>
 </div>
-<div class="bar" id="bar" hidden><div><button class="big dk" id="imgb">🖼️ Devis image</button><a class="big wa" id="wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div></div>
-<dialog id="di" aria-label="Devis en image"><img id="dimg" alt="Devis pour le client"><div class="acts"><button class="big dk" id="dpart">Envoyer l'image</button><button class="sec" id="dix">Fermer</button></div></dialog>
+<div class="bar" id="bar" hidden><div><button class="big dk" id="imgb">Envoyer devis image</button><a class="big wa" id="wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a></div></div>
+<dialog id="di" aria-label="Devis en image"><img id="dimg" alt="Devis pour le client"><div class="acts"><button class="big dk" id="dpart">Envoyer</button><button class="sec" id="dix">Fermer</button></div></dialog>
 <dialog id="dh" aria-label="Mes devis"><div class="top"><h2 style="margin:0">Mes devis</h2><button class="ghost" id="dhx">Fermer</button></div><div class="hi" id="hl"></div><button class="ghost" id="hv">Tout effacer</button></dialog>
 <script>
 (function(){
@@ -208,11 +209,15 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
   const VILLES_CAP = ['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre','saint gratien','la garenne colombes','bois colombes','epinay sur seine','montigny les cormeilles','saint prix','le plessis bouchard','margency','andilly','saint brice sous foret','herblay','herblay sur seine','la frette sur seine','villeneuve la garenne','clichy','saint ouen','saint ouen sur seine','garches','vaucresson','croissy sur seine'];
   const capNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-'’]/g, " ").trim();
   const capVille = p => [p.city].concat(String(p.address || "").split(",")).some(x => VILLES_CAP.includes(capNorm(x).replace(/^(.*\s)?\d{5}\s+/, "")));
+  // Forfait Nanterre ⇄ CDG : berline 75 €, van 90 € jusqu'à 6 passagers, 100 € à 7, 105 € à 8
+  function nanterreCDG(a,b){function n(p){return !!p&&[p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return String(x||'').toLowerCase().replace(/^(.*\s)?\d{5}\s+/,'').trim()==='nanterre';});}
+    function c(p){return !!p&&gps(p.lat,p.lon,49.0097,2.5479)<8;}return (n(a)&&c(b))||(c(a)&&n(b));}
   function tarif(dep, arr, km, van, pax, heure, siege) {
     const cr = creuse(heure), supp = pax > 3 ? (pax - 3) * 5.5 : 0;
     let total = 15 + montantKm(km, cr) + supp, forfait = "", fGare = false;
     const dP = villeForfait(dep), aP = villeForfait(arr);
-    if ((roissy(dep) && disney(arr)) || (disney(dep) && roissy(arr))) { total = !van ? 90 : pax <= 5 ? 100 : 115; forfait = "CDG ⇄ Disneyland"; }
+    if (nanterreCDG(dep, arr)) { total = !van ? 75 : pax <= 6 ? 90 : pax === 7 ? 100 : 105; forfait = "Nanterre ⇄ CDG"; }
+    else if ((roissy(dep) && disney(arr)) || (disney(dep) && roissy(arr))) { total = !van ? 90 : pax <= 5 ? 100 : 115; forfait = "CDG ⇄ Disneyland"; }
     else if ((orly(dep) && disney(arr)) || (disney(dep) && orly(arr))) { total = !van ? 105 : pax <= 5 ? 115 : 130; forfait = "Orly ⇄ Disneyland"; }
     else if ((roissy(dep) && orly(arr)) || (orly(dep) && roissy(arr))) { total = van ? 109 : 80; forfait = "Roissy ⇄ Orly"; }
     else if (dP && roissy(arr)) { total = !van ? 75 : pax <= 5 ? 85 : 95; forfait = "Paris → CDG"; }
@@ -424,6 +429,8 @@ function ecrire(){
 function numero(){let n=$("tel").value.replace(/\(0\)/g,"").replace(/[^\d+]/g,"");n=n.startsWith("+")?n.slice(1):n.startsWith("00")?n.slice(2):/^0\d{9}$/.test(n)?"33"+n.slice(1):n;n=n.replace(/\D/g,"");return /^[1-9]\d{7,14}$/.test(n)?n:""}
 function majWa(){const m=$("msg");m.style.height="auto";m.style.height=m.scrollHeight+4+"px";const n=numero();$("wa").href="https://wa.me/"+n+"?text="+encodeURIComponent(m.value);$("wa").textContent=n?"💬 Au client":"💬 WhatsApp"}
 $("tel").addEventListener("input",majWa);
+// Un numéro tapé dans la case nom est rangé dans la case téléphone
+$("nom").addEventListener("change",()=>{const v=$("nom").value.trim();if(/^[+\d][\d\s().-]{7,}$/.test(v)&&!$("tel").value.trim()){$("tel").value=v;$("nom").value="";ecrire();toast("Numéro mis dans la case téléphone")}});
 $("msg").addEventListener("input",majWa);
 const copier=(txt,ok)=>(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(ok),()=>{$("msg").select();toast("Copie refusée : sélectionne le texte")});
 $("copy").onclick=()=>{garder();copier($("msg").value,"Message copié ✓")};
@@ -475,7 +482,7 @@ $("imgb").onclick=async()=>{
   $("imgb").disabled=true;
   try{const cv=await dessinerDevis(),b=await new Promise(ok=>cv.toBlob(ok,"image/png"));fichier=new File([b],"Devis-Taxis-Van-Paris.png",{type:"image/png"});
     if($("dimg").src)URL.revokeObjectURL($("dimg").src);$("dimg").src=URL.createObjectURL(b);
-    $("dpart").textContent=navigator.canShare&&navigator.canShare({files:[fichier]})?"Envoyer l'image":"Enregistrer l'image";$("di").showModal()}
+    $("dpart").textContent=navigator.canShare&&navigator.canShare({files:[fichier]})?"Envoyer":"Enregistrer";$("di").showModal()}
   catch(e){toast("L'image n'a pas pu être créée")}
   $("imgb").disabled=false;
 };

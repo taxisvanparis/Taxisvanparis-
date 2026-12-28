@@ -384,12 +384,16 @@ textarea{min-height:64px;resize:vertical}
   function capVille(p){if(!p)return false;return [p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return VILLES_CAP.indexOf(capNorm(x).replace(/^(.*\s)?\d{5}\s+/,''))>=0;});}
   function capGare(p){return !!p&&/(^|[^a-z])(gare|station|stazione|estacion)([^a-z]|$)/.test(capNorm(p.address))&&[[48.8809,2.3553],[48.8449,2.3735],[48.8408,2.3205],[48.8760,2.3245],[48.8765,2.3590],[48.8426,2.3655],[48.8402,2.3793]].some(function(g){return gps(p.lat,p.lon,g[0],g[1])<0.7;});}
   function capStation(a,b){return (!!a&&gps(a.lat,a.lon,49.0097,2.5479)<8&&capVille(b))||(!!b&&gps(b.lat,b.lon,49.0097,2.5479)<8&&capVille(a))||(capGare(a)&&capVille(b))||(capGare(b)&&capVille(a));}
+  // Forfait Nanterre ⇄ CDG : berline 75 €, van 90 € jusqu'à 6 passagers, 100 € à 7, 105 € à 8
+  function nanterreCDG(a,b){function n(p){return !!p&&[p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return String(x||'').toLowerCase().replace(/^(.*\s)?\d{5}\s+/,'').trim()==='nanterre';});}
+    function c(p){return !!p&&gps(p.lat,p.lon,49.0097,2.5479)<8;}return (n(a)&&c(b))||(c(a)&&n(b));}
   function tarif(dep,arr,veh,pax,heure,siege){
     var dist=Math.round(gps(dep.lat,dep.lon,arr.lat,arr.lon)*1.35);
     var cr=creuse(heure), supp=pax>3?(pax-3)*5.50:0;
     var total=15+montantKm(dist,cr)+supp, forfait=true;
     var dP=forfaitVille(dep), aP=forfaitVille(arr), van=veh==="van";
-    if((roissy(dep)&&disney(arr))||(disney(dep)&&roissy(arr))) total=!van?90:(pax<=5?100:115); // CDG ⇄ Disneyland
+    if(nanterreCDG(dep,arr)) total=!van?75:(pax<=6?90:pax===7?100:105); // Nanterre ⇄ CDG
+    else if((roissy(dep)&&disney(arr))||(disney(dep)&&roissy(arr))) total=!van?90:(pax<=5?100:115); // CDG ⇄ Disneyland
     else if((orly(dep)&&disney(arr))||(disney(dep)&&orly(arr))) total=!van?105:(pax<=5?115:130); // Orly ⇄ Disneyland
     else if((roissy(dep)&&orly(arr))||(orly(dep)&&roissy(arr))) total=!van?80:109; // Roissy ⇄ Orly
     else if(dP&&roissy(arr)) total=!van?75:(pax<=5?85:95);
