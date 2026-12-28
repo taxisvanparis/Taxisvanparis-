@@ -378,7 +378,7 @@ textarea{min-height:64px;resize:vertical}
   var MIN_PARIS=50, MIN_PARIS_SIEGE=60; // minimum Paris → Paris, sans / avec siège enfant (avant commission)
   function zone(p){ return p&&["75","92","93","94"].indexOf(p.dept)>=0; }
 
-  // Plafond gare parisienne ⇄ villes listées (100 € maximum, calcul interne)
+  // Plafond gare parisienne ⇄ villes listées (100 € jusqu'à 7 passagers, 120 € à 8, calcul interne)
   var VILLES_CAP=['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre'];
   function capNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-'’]/g,' ').trim();}
   function capVille(p){if(!p)return false;return [p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return VILLES_CAP.indexOf(capNorm(x).replace(/^(.*\s)?\d{5}\s+/,''))>=0;});}
@@ -407,7 +407,7 @@ textarea{min-height:64px;resize:vertical}
     if(intraParis(dep)&&intraParis(arr)) total=Math.max(total,siege?MIN_PARIS_SIEGE:MIN_PARIS);
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&orly(arr))||(orly(dep)&&crt(arr))) total=Math.max(total,60);
-    return {dist:dist,prix:Math.round((capStation(dep,arr)?Math.min(total+COM,100):total+COM)*100)/100};
+    return {dist:dist,prix:Math.round((capStation(dep,arr)?Math.min(total+COM,pax>=8?120:100):total+COM)*100)/100};
   }
   function fmt(n){ return (n%1?n.toFixed(2).replace(".",","):String(n))+" €"; }
 

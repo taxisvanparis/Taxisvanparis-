@@ -308,7 +308,7 @@ var TVP = (function(){
   function isBeauvais(p){var a=p.address;return /beauvais|tille|60000/.test(a)||dg(p.lat,p.lon,49.4544,2.1128)<6;}
   function isGare(p){return /(^|\s)gare(\s|$)/.test(p.address||'');}
   // dep, arr : {lat,lon,address,dept} ; veh : 'berline'|'van'
-  // Plafond gare parisienne ⇄ villes listées (100 € maximum, calcul interne)
+  // Plafond gare parisienne ⇄ villes listées (100 € jusqu'à 7 passagers, 120 € à 8, calcul interne)
   var VILLES_CAP=['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre'];
   function capNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-'’]/g,' ').trim();}
   function capVille(p){if(!p)return false;return [p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return VILLES_CAP.indexOf(capNorm(x).replace(/^(.*\s)?\d{5}\s+/,''))>=0;});}
@@ -336,7 +336,7 @@ var TVP = (function(){
     }
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&isOrly(arr))||(isOrly(dep)&&crt(arr))) total=Math.max(total,60);
-    if(capStation(dep,arr)) total=Math.min(total,100);
+    if(capStation(dep,arr)) total=Math.min(total,pax>=8?120:100);
     return {total:Math.round(total*100)/100, fixed:fixed||capped, km:km, creuse:c};
   }
   // lieu Google → {lat,lon,address,dept}
