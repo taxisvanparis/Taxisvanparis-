@@ -204,26 +204,26 @@ const attendreMaps=()=>new Promise(ok=>{let n=0;(function w(){if(window.google&&
 
   /* ---------- Textes de la réponse ---------- */
   const T = {
-    fr: { quand: "📅 Pouvez-vous me confirmer la date et l'heure ?", hi: "Bonjour et merci pour votre message 😊", ok: "Oui, c'est disponible ✅", veh: { Van: "Van Mercedes Classe V", Berline: "Berline" }, pax: n => n + " passager" + (n > 1 ? "s" : ""), bag: n => n + " valise" + (n > 1 ? "s" : ""),
-      at: "à", price: (p, f) => `💶 Prix : *${p} € tout compris*${f ? " (forfait, prix fixe)" : ""}, sans surprise avec les bouchons.`, seat: "👶 Siège bébé / rehausseur offert et installé.",
-      flight: v => `✈️ Vol ${v} : on suit votre vol et on vous attend aux arrivées avec une pancarte à votre nom.`, pay: "Paiement à bord par carte (Visa, Mastercard, Amex, Apple Pay, Google Pay) ou en espèces.",
-      ask: "Je vous confirme la réservation ?", miss: "Pour vous donner le prix exact, pouvez-vous m'indiquer :", need: { dep: "📍 l'adresse de départ", arr: "🏁 la destination", date: "📅 la date et l'heure" }, loc: "fr-FR" },
-    en: { quand: "📅 Could you tell me the date and time?", hi: "Hello and thank you for your message 😊", ok: "Yes, this is available ✅", veh: { Van: "Mercedes V-Class van", Berline: "Sedan" }, pax: n => n + " passenger" + (n > 1 ? "s" : ""), bag: n => n + " suitcase" + (n > 1 ? "s" : ""),
-      at: "at", price: (p, f) => `💶 Price: *${p} € all included*${f ? " (fixed fare)" : ""}, no surprise with traffic.`, seat: "👶 Baby seat / booster free of charge and installed.",
-      flight: v => `✈️ Flight ${v}: we track your flight and wait for you at arrivals with a name sign.`, pay: "Payment on board by card (Visa, Mastercard, Amex, Apple Pay, Google Pay) or cash.",
-      ask: "Shall I confirm the booking for you?", miss: "To give you the exact price, could you tell me:", need: { dep: "📍 the pick-up address", arr: "🏁 the destination", date: "📅 the date and time" }, loc: "en-GB" },
-    es: { quand: "📅 ¿Me puede indicar la fecha y la hora?", hi: "¡Hola y gracias por su mensaje! 😊", ok: "Sí, está disponible ✅", veh: { Van: "Van Mercedes Clase V", Berline: "Berlina" }, pax: n => n + " pasajero" + (n > 1 ? "s" : ""), bag: n => n + " maleta" + (n > 1 ? "s" : ""),
-      at: "a las", price: (p, f) => `💶 Precio: *${p} € todo incluido*${f ? " (tarifa fija)" : ""}, sin sorpresas con el tráfico.`, seat: "👶 Silla de bebé / elevador gratis e instalado.",
-      flight: v => `✈️ Vuelo ${v}: seguimos su vuelo y le esperamos en llegadas con un cartel con su nombre.`, pay: "Pago a bordo con tarjeta (Visa, Mastercard, Amex, Apple Pay, Google Pay) o en efectivo.",
-      ask: "¿Le confirmo la reserva?", miss: "Para darle el precio exacto, ¿podría indicarme:", need: { dep: "📍 la dirección de recogida", arr: "🏁 el destino", date: "📅 la fecha y la hora" }, loc: "es-ES" },
-    it: { quand: "📅 Può indicarmi la data e l'ora?", hi: "Buongiorno e grazie per il messaggio 😊", ok: "Sì, è disponibile ✅", veh: { Van: "Van Mercedes Classe V", Berline: "Berlina" }, pax: n => n + (n > 1 ? " passeggeri" : " passeggero"), bag: n => n + (n > 1 ? " valigie" : " valigia"),
-      at: "alle", price: (p, f) => `💶 Prezzo: *${p} € tutto incluso*${f ? " (tariffa fissa)" : ""}, nessuna sorpresa con il traffico.`, seat: "👶 Seggiolino / rialzo gratis e montato.",
-      flight: v => `✈️ Volo ${v}: seguiamo il suo volo e la aspettiamo agli arrivi con un cartello con il suo nome.`, pay: "Pagamento a bordo con carta (Visa, Mastercard, Amex, Apple Pay, Google Pay) o contanti.",
-      ask: "Le confermo la prenotazione?", miss: "Per darle il prezzo esatto, può indicarmi:", need: { dep: "📍 l'indirizzo di partenza", arr: "🏁 la destinazione", date: "📅 data e ora" }, loc: "it-IT" },
-    ar: { quand: "📅 هل يمكنك إخباري بالتاريخ والوقت؟", hi: "مرحباً وشكراً على رسالتك 😊", ok: "نعم، متاح ✅", veh: { Van: "فان مرسيدس V-Class", Berline: "سيارة سيدان" }, pax: n => n + " ركاب", bag: n => n + " حقائب",
-      at: "الساعة", price: (p, f) => `💶 السعر: *${p} يورو شامل كل شيء*${f ? " (سعر ثابت)" : ""}، بدون مفاجآت بسبب الزحام.`, seat: "👶 مقعد رضيع / مقعد معزز مجاناً ومركّب.",
-      flight: v => `✈️ الرحلة ${v}: نتابع رحلتك وننتظرك في صالة الوصول مع لافتة باسمك.`, pay: "الدفع في السيارة بالبطاقة (Visa، Mastercard، Amex، Apple Pay، Google Pay) أو نقداً.",
-      ask: "هل أؤكد لك الحجز؟", miss: "لإعطائك السعر الدقيق، هل يمكنك إخباري بـ:", need: { dep: "📍 عنوان الانطلاق", arr: "🏁 الوجهة", date: "📅 التاريخ والوقت" }, loc: "ar-u-nu-latn" }
+    fr: { quand: "Pour finaliser votre réservation, merci de nous indiquer la date et l'heure souhaitées.", hi: "Bonjour,", ok: "Nous sommes disponibles pour votre trajet. En voici le détail :", veh: { Van: "Van Mercedes Classe V", Berline: "Berline" }, pax: n => n + " passager" + (n > 1 ? "s" : ""), bag: n => n + " valise" + (n > 1 ? "s" : ""),
+      at: "à", price: (p, f) => `💶 Prix : *${p} € tout compris*${f ? ", forfait fixe" : ""}, quel que soit le trafic.`, bye: "Cordialement,", seat: "👶 Siège bébé / rehausseur offert et installé.",
+      flight: v => `✈️ Vol ${v} : nous suivons votre vol et vous attendons aux arrivées avec une pancarte à votre nom.`, pay: "Paiement à bord par carte ou en espèces.",
+      ask: "Souhaitez-vous que nous confirmions votre réservation ?", miss: "Pour vous donner le prix exact, pouvez-vous m'indiquer :", need: { dep: "📍 l'adresse de départ", arr: "🏁 la destination", date: "📅 la date et l'heure" }, loc: "fr-FR" },
+    en: { quand: "To complete your booking, please let us know your preferred date and time.", hi: "Hello,", ok: "We are available for your trip. Here are the details:", veh: { Van: "Mercedes V-Class van", Berline: "Sedan" }, pax: n => n + " passenger" + (n > 1 ? "s" : ""), bag: n => n + " suitcase" + (n > 1 ? "s" : ""),
+      at: "at", price: (p, f) => `💶 Price: *${p} € all included*${f ? ", fixed fare" : ""}, whatever the traffic.`, bye: "Kind regards,", seat: "👶 Baby seat / booster free of charge and installed.",
+      flight: v => `✈️ Flight ${v}: we track your flight and wait for you at arrivals with a name sign.`, pay: "Payment on board by card or in cash.",
+      ask: "Would you like us to confirm your booking?", miss: "To give you the exact price, could you tell me:", need: { dep: "📍 the pick-up address", arr: "🏁 the destination", date: "📅 the date and time" }, loc: "en-GB" },
+    es: { quand: "Para completar su reserva, le rogamos que nos indique la fecha y la hora deseadas.", hi: "Hola:", ok: "Estamos disponibles para su trayecto. Estos son los detalles:", veh: { Van: "Van Mercedes Clase V", Berline: "Berlina" }, pax: n => n + " pasajero" + (n > 1 ? "s" : ""), bag: n => n + " maleta" + (n > 1 ? "s" : ""),
+      at: "a las", price: (p, f) => `💶 Precio: *${p} € todo incluido*${f ? ", tarifa fija" : ""}, sea cual sea el tráfico.`, bye: "Atentamente,", seat: "👶 Silla de bebé / elevador gratis e instalado.",
+      flight: v => `✈️ Vuelo ${v}: seguimos su vuelo y le esperamos en llegadas con un cartel con su nombre.`, pay: "Pago a bordo con tarjeta o en efectivo.",
+      ask: "¿Desea que confirmemos su reserva?", miss: "Para darle el precio exacto, ¿podría indicarme:", need: { dep: "📍 la dirección de recogida", arr: "🏁 el destino", date: "📅 la fecha y la hora" }, loc: "es-ES" },
+    it: { quand: "Per completare la prenotazione, la preghiamo di indicarci la data e l'ora desiderate.", hi: "Buongiorno,", ok: "Siamo disponibili per il suo tragitto. Ecco i dettagli:", veh: { Van: "Van Mercedes Classe V", Berline: "Berlina" }, pax: n => n + (n > 1 ? " passeggeri" : " passeggero"), bag: n => n + (n > 1 ? " valigie" : " valigia"),
+      at: "alle", price: (p, f) => `💶 Prezzo: *${p} € tutto incluso*${f ? ", tariffa fissa" : ""}, indipendentemente dal traffico.`, bye: "Cordiali saluti,", seat: "👶 Seggiolino / rialzo gratis e montato.",
+      flight: v => `✈️ Volo ${v}: seguiamo il suo volo e la aspettiamo agli arrivi con un cartello con il suo nome.`, pay: "Pagamento a bordo con carta o in contanti.",
+      ask: "Desidera che confermiamo la sua prenotazione?", miss: "Per darle il prezzo esatto, può indicarmi:", need: { dep: "📍 l'indirizzo di partenza", arr: "🏁 la destinazione", date: "📅 data e ora" }, loc: "it-IT" },
+    ar: { quand: "لإتمام الحجز، يرجى إخبارنا بالتاريخ والوقت المطلوبين.", hi: "مرحباً،", ok: "نحن متاحون لرحلتكم. إليكم التفاصيل:", veh: { Van: "فان مرسيدس V-Class", Berline: "سيارة سيدان" }, pax: n => n + " ركاب", bag: n => n + " حقائب",
+      at: "الساعة", price: (p, f) => `💶 السعر: *${p} يورو شامل كل شيء*${f ? "، سعر ثابت" : ""}، مهما كانت حركة المرور.`, bye: "مع أطيب التحيات،", seat: "👶 مقعد رضيع / مقعد معزز مجاناً ومركّب.",
+      flight: v => `✈️ الرحلة ${v}: نتابع رحلتك وننتظرك في صالة الوصول مع لافتة باسمك.`, pay: "الدفع في السيارة بالبطاقة أو نقداً.",
+      ask: "هل ترغبون في أن نؤكد حجزكم؟", miss: "لإعطائك السعر الدقيق، هل يمكنك إخباري بـ:", need: { dep: "📍 عنوان الانطلاق", arr: "🏁 الوجهة", date: "📅 التاريخ والوقت" }, loc: "ar-u-nu-latn" }
   };
 
 
@@ -308,7 +308,7 @@ function ecrire(){
   L.push("👨‍👩‍👧 "+t.pax(N.pax)+(N.bag?" · 🧳 "+t.bag(N.bag):""),"🚐 "+t.veh[veh]);
   if($("siege").checked)L.push(t.seat);
   const vol=$("vol").value.trim();if(vol)L.push(t.flight(vol.toUpperCase()));
-  L.push("",t.price(prix,!!(res&&res.forfait)),t.pay,"",date&&h?t.ask:t.quand,"","Badr – Taxis Van Paris");
+  L.push("",t.price(prix,!!(res&&res.forfait)),t.pay,"",date&&h?t.ask:t.quand,"",t.bye,"Badr – Taxis Van Paris");
   $("msg").value=L.join("\n");majWa();
 }
 // 06… → 336… ; numéros étrangers : avec + ou 00
