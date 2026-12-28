@@ -313,11 +313,11 @@ var TVP = (function(){
   function isGare(p){return /(^|\s)gare(\s|$)/.test(p.address||'');}
   // dep, arr : {lat,lon,address,dept} ; veh : 'berline'|'van'
   // Plafond gare parisienne ⇄ villes listées (100 € jusqu'à 7 passagers, 120 € à 8, calcul interne)
-  var VILLES_CAP=['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre'];
+  var VILLES_CAP=['courbevoie','suresnes','puteaux','rueil malmaison','colombes','levallois perret','neuilly sur seine','gennevilliers','saint cloud','asnieres sur seine','boulogne billancourt','chatou','argenteuil','groslay','soisy sous montmorency','eaubonne','enghien les bains','deuil la barre','montmorency','sannois','ermont','franconville','taverny','sarcelles','cormeilles en parisis','montesson','sartrouville','carrieres sur seine','le vesinet','bezons','houilles','maisons laffitte','nanterre','saint gratien','la garenne colombes','bois colombes','epinay sur seine','montigny les cormeilles','saint prix','le plessis bouchard','margency','andilly','saint brice sous foret','herblay','herblay sur seine','la frette sur seine','villeneuve la garenne','clichy','saint ouen','saint ouen sur seine','garches','vaucresson','croissy sur seine'];
   function capNorm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-'’]/g,' ').trim();}
   function capVille(p){if(!p)return false;return [p.city,p.zone].concat(String(p.address||'').split(',')).some(function(x){return VILLES_CAP.indexOf(capNorm(x).replace(/^(.*\s)?\d{5}\s+/,''))>=0;});}
   function capGare(p){return !!p&&/(^|[^a-z])(gare|station|stazione|estacion)([^a-z]|$)/.test(capNorm(p.address))&&[[48.8809,2.3553],[48.8449,2.3735],[48.8408,2.3205],[48.8760,2.3245],[48.8765,2.3590],[48.8426,2.3655],[48.8402,2.3793]].some(function(g){return dg(p.lat,p.lon,g[0],g[1])<0.7;});}
-  function capStation(a,b){return (capGare(a)&&capVille(b))||(capGare(b)&&capVille(a));}
+  function capStation(a,b){return (!!a&&dg(a.lat,a.lon,49.0097,2.5479)<8&&capVille(b))||(capGare(a)&&capVille(b))||(capGare(b)&&capVille(a));}
   function price(dep,arr,pax,veh,heure){
     var km=Math.round(dg(dep.lat,dep.lon,arr.lat,arr.lon)*1.35), c=creuse(heure);
     var supp=pax>3?(pax-3)*5.5:0, total=15+kmPrice(km,c)+supp, fixed=false;
