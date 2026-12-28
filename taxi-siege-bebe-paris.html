@@ -254,7 +254,7 @@ footer .logo span{color:#E8C97A}
   <h2>Prix garantis, siège bébé compris</h2>
   <div class="price-box"><table>
     <thead><tr><th>Trajet</th><th>Berline (1 à 4)</th><th>Van (jusqu’à 5)</th></tr></thead>
-    <tbody><tr><td>Paris → Aéroport CDG</td><td class="p">75 €</td><td class="p">85 €</td></tr><tr><td>Aéroport CDG → Paris</td><td class="p">85 €</td><td class="p">95 €</td></tr><tr><td>Paris → Aéroport d’Orly</td><td class="p">70 €</td><td class="p">80 €</td></tr><tr><td>Aéroport d’Orly → Paris</td><td class="p">80 €</td><td class="p">90 €</td></tr><tr><td>Course dans Paris</td><td class="p">dès 50 €</td><td class="p">dès 60 €</td></tr></tbody>
+    <tbody><tr><td>Paris → Aéroport CDG</td><td class="p">75 €</td><td class="p">85 €</td></tr><tr><td>Aéroport CDG → Paris</td><td class="p">85 €</td><td class="p">95 €</td></tr><tr><td>Paris → Aéroport d’Orly</td><td class="p">70 €</td><td class="p">80 €</td></tr><tr><td>Aéroport d’Orly → Paris</td><td class="p">80 €</td><td class="p">90 €</td></tr><tr><td>Course dans Paris</td><td class="p">dès 40 €</td><td class="p">dès 50 €</td></tr></tbody>
   </table></div>
   <p class="note">Le siège bébé et le rehausseur sont offerts : le prix ne change pas. Un bébé compte comme un passager. Pour un autre trajet, le prix garanti s’affiche dans le formulaire.</p>
 </div></section>
@@ -344,7 +344,7 @@ var TVP = (function(){
     }
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&isOrly(arr))||(isOrly(dep)&&crt(arr))) total=Math.max(total,60);
-    if(dep.dept==='75'&&arr.dept==='75') total=Math.max(total,siege?50:40); // minimum Paris → Paris (van : +10 € ci-dessous)
+    if(dep.dept==='75'&&arr.dept==='75') total=Math.max(total,40); // minimum Paris → Paris (van : +10 € ci-dessous)
     if(veh==='van'&&(!fixed||gare)) total=pax<=4?total+10:Math.max(total,price(dep,arr,4,veh,heure,siege).total); // van : 10 € de plus que la berline
     if(veh==='van'&&((capGare(dep)&&arr.dept!=='75')||(capGare(arr)&&dep.dept!=='75'))) total=Math.max(total,70); // gare ⇄ banlieue en van
     if(capStation(dep,arr)) total=Math.min(total,pax>=8?120:100);

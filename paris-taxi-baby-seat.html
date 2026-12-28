@@ -315,7 +315,7 @@ var TVP = (function(){
     }
     var crt=function(p){return /cr[ée]teil|94000/i.test((p&&p.address)||'');}; // Créteil ⇄ Orly : 60 € minimum
     if((crt(dep)&&isOrly(arr))||(isOrly(dep)&&crt(arr))) total=Math.max(total,60);
-    if(dep.dept==='75'&&arr.dept==='75') total=Math.max(total,siege?50:40); // minimum Paris → Paris (van : +10 € ci-dessous)
+    if(dep.dept==='75'&&arr.dept==='75') total=Math.max(total,40); // minimum Paris → Paris (van : +10 € ci-dessous)
     if(veh==='van'&&(!fixed||gare)) total=pax<=4?total+10:Math.max(total,price(dep,arr,4,veh,heure,siege).total); // van : 10 € de plus que la berline
     if(veh==='van'&&((capGare(dep)&&arr.dept!=='75')||(capGare(arr)&&dep.dept!=='75'))) total=Math.max(total,70); // gare ⇄ banlieue en van
     if(capStation(dep,arr)) total=Math.min(total,pax>=8?120:100);

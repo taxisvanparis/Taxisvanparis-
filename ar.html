@@ -2053,14 +2053,13 @@ forfaitGare = true;
     if ((estCreteil(depAddr) && isOrly(arrAddr, 'arr')) || (isOrly(depAddr, 'dep') && estCreteil(arrAddr))) { total = Math.max(total, 60); tot4 = Math.max(tot4, 60); }
   }
 
-  // ── Minimum Paris → Paris (75 → 75) : berline 40 €, van 50 € ; +10 € avec siège bébé / rehausseur ──
+  // ── Minimum Paris → Paris (75 → 75) : berline 40 €, van 50 €, avec ou sans siège enfant ──
   {
     const intraParis = id => {
       if (depts[id]) return depts[id] === '75';
       return /(^|,\s*)paris(\s*,|\s*$|\s+france)/i.test((coords[id] && coords[id].address) || '');
     };
-    const avecSiege = ['so-bebe', 'so-reh', 'so-combi'].some(i => { const e = document.getElementById(i); return e && e.classList.contains('checked'); });
-    if (intraParis('dep') && intraParis('arr')) { total = Math.max(total, avecSiege ? 50 : 40); tot4 = Math.max(tot4, avecSiege ? 50 : 40); }
+    if (intraParis('dep') && intraParis('arr')) { total = Math.max(total, 40); tot4 = Math.max(tot4, 40); }
   }
 
   // ── Van pour 1 à 4 personnes : toujours au moins 10 € de plus qu'en berline ──
