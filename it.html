@@ -1863,7 +1863,7 @@ function calculer() {
     'issy-les-moulineaux','issy les moulineaux','issy',
     'neuilly-sur-seine','neuilly sur seine','neuilly',
     'levallois-perret','levallois perret','levallois',
-    'clichy','saint-ouen','saint ouen',
+    'clichy','saint-ouen','saint-ouen-sur-seine','saint ouen',
     'aubervilliers','pantin',
     'le pré-saint-gervais','pre-saint-gervais','pré saint gervais','le pre saint gervais',
     'les lilas','bagnolet','montreuil',
@@ -1881,7 +1881,8 @@ function calculer() {
     // Paris 75 direct
     if (depts[coordId] === '75') return true;
     // Vérif nom de ville dans adresse
-    return villesForftait.some(v => addr.includes(v));
+    // Nom de ville exact (« Cormeilles-en-Parisis » n'est pas Paris, « Clichy-sous-Bois » n'est pas Clichy)
+    return addr.split(',').some(p => villesForftait.includes(p.replace(/^\s*\d{5}\s+/, '').trim()));
   }
 
   const depParis75 = isVilleForfait('dep');
@@ -1929,7 +1930,7 @@ function calculer() {
    function isGare(addr) {
   if (!addr) return false;
   const garesMots = ['gare du nord','gare de lyon',"gare de l'est",'gare montparnasse','gare saint-lazare',"gare d'austerlitz",'gare de bercy','gare'];
-  return garesMots.some(m => addr.includes(m));
+  return garesMots.some(m => addr.includes(m)) && /(^|[^a-zà-ÿ])gare([^a-zà-ÿ]|$)/.test(addr); // « La Garenne » n'est pas une gare
 }
 
 

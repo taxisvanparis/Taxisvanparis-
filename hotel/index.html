@@ -364,14 +364,14 @@ textarea{min-height:64px;resize:vertical}
     return 20*2.90+30*(cr?2.20:2.40)+(km-50)*(cr?2.30:2.50);
   }
   var VILLES=['paris','boulogne-billancourt','boulogne billancourt','issy-les-moulineaux','issy les moulineaux','issy','neuilly-sur-seine','neuilly sur seine','neuilly',
-    'levallois-perret','levallois perret','levallois','clichy','saint-ouen','saint ouen','aubervilliers','pantin','le pré-saint-gervais','pre-saint-gervais','pré saint gervais','le pre saint gervais',
+    'levallois-perret','levallois perret','levallois','clichy','saint-ouen','saint-ouen-sur-seine','saint ouen','aubervilliers','pantin','le pré-saint-gervais','pre-saint-gervais','pré saint gervais','le pre saint gervais',
     'les lilas','bagnolet','montreuil','vincennes','charenton-le-pont','charenton le pont','charenton','saint-mandé','saint mande','bois de boulogne','malakoff','montrouge',
     'ivry-sur-seine','ivry sur seine','ivry','vitry-sur-seine','vitry sur seine','vitry'];
-  function forfaitVille(p){ if(!p) return false; if(p.dept==="75") return true; var a=(p.address||"").toLowerCase(); return VILLES.some(function(v){return a.indexOf(v)>=0;}); }
+  function forfaitVille(p){ if(!p) return false; if(p.dept==="75") return true; return (p.address||"").toLowerCase().split(",").some(function(x){return VILLES.indexOf(x.replace(/^\s*\d{5}\s+/,"").trim())>=0;}); }
   function roissy(p){ var a=(p.address||"").toLowerCase(); return /cdg|charles de gaulle|roissy|9570[012]|le mesnil amelot/.test(a)||gps(p.lat,p.lon,49.0097,2.5479)<8; }
   function orly(p){ var a=(p.address||"").toLowerCase(); return /orly|94390|94547/.test(a)||gps(p.lat,p.lon,48.7262,2.3652)<5; }
   function beauvais(p){ var a=(p.address||"").toLowerCase(); return /beauvais|tille|60000/.test(a)||gps(p.lat,p.lon,49.4544,2.1128)<6; }
-  function gare(p){ return (p.address||"").toLowerCase().indexOf("gare")>=0; }
+  function gare(p){ return /(^|[^a-zà-ÿ])gare([^a-zà-ÿ]|$)/.test((p.address||"").toLowerCase()); }
   function disney(p){ return /disney|chessy|marne[- ]la[- ]vall|77700|77777|val d.europe|serris|magny[- ]le[- ]hongre|bailly[- ]romainvilliers|coupvray/i.test((p.address||"").toLowerCase())||gps(p.lat,p.lon,48.8722,2.7758)<6; }
   // Paris intra-muros (75) : code postal 75xxx, ou adresse « …, Paris » sans autre département
   function intraParis(p){ if(!p) return false; if(p.dept) return p.dept==="75"; return /(^|,\s*)paris(\s*,|\s*$|\s+france)/i.test(p.address||""); }
