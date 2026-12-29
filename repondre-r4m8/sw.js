@@ -1,4 +1,4 @@
-const CACHE = 'repondre-v17';
+const CACHE = 'repondre-v18';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'berline.jpg', 'van.jpg', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
