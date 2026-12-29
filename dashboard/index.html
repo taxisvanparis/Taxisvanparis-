@@ -1647,8 +1647,12 @@ function anonymise(title,location){
   function waClient(r) {
     const n = waNumClient(r.tel); if (!n) return "";
     const { L, jour, nom, h } = confInfos(r);
+    // Prix du client (jamais pour une course en compte ou de tournage : c'est la société qui paie)
+    const p = parseFloat(String(r.prix ?? "").replace(/[^\d.,]/g, "").replace(",", ".")) || 0;
+    const enCompte = r.tournage || /\ben\s+compte\b/i.test([r.prix, r.paiement, r.note, r.nom].map(v => String(v ?? "")).join(" "));
+    const px = p > 0 && !enCompte ? (Number.isInteger(p) ? String(p) : L === CONF_TXT.en ? p.toFixed(2) : p.toFixed(2).replace(".", ",")) : "";
     const txt = `${L.bj}${nom ? " " + nom : ""}, ${L.moi}\n${L.conf}${jour ? L.du + jour : ""}${h ? L.a + h : ""}` +
-      `${r.dep ? "\n📍 " + L.dep + " : " + r.dep : ""}${r.arr ? "\n🏁 " + L.arr + " : " + r.arr : ""}\n${L.fin}\nTaxis Van Paris — ${L === CONF_TXT.fr ? "06 67 40 20 05" : "+33 6 67 40 20 05"}`;
+      `${r.dep ? "\n📍 " + L.dep + " : " + r.dep : ""}${r.arr ? "\n🏁 " + L.arr + " : " + r.arr : ""}${px ? "\n💶 " + L.prix + " : " + px + " €" : ""}\n${L.fin}\nTaxis Van Paris — ${L === CONF_TXT.fr ? "06 67 40 20 05" : "+33 6 67 40 20 05"}`;
     return `<a class="cal-btn wa-btn" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}">💬 Confirmation WhatsApp client</a> `;
   }
   // SMS au client : même confirmation, envoyée par l'appli Messages du téléphone (gratuit, via le forfait)
