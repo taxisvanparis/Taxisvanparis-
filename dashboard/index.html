@@ -1673,6 +1673,7 @@ function anonymise(title,location){
       `${r.dep ? "\n" + L.dep + " : " + r.dep : ""}${r.arr ? "\n" + L.arr + " : " + r.arr : ""}` +
       `${veh ? "\n" + L.veh + " : " + veh + (r.pax ? " (" + r.pax + " " + L.pers + ")" : "") : ""}` +
       `${prix && +prix.replace(/[^\d.,]/g, "").replace(",", ".") > 0 ? "\n" + L.prix + " : " + prix.replace(/\s*(€|euros?)\s*$/i, "") + " €" : ""}` +
+      `${departAeroport(r) ? "\n" + L.bag : ""}` +
       `\n${L.pai}\nTaxis Van Paris — ${L === CONF_TXT.fr ? "06 67 40 20 05" : "+33 6 67 40 20 05"}`;
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     return `<a class="cal-btn sms-btn" href="sms:+${n}${ios ? "&" : "?"}body=${encodeURIComponent(txt)}">✉️ Confirmation SMS client</a> `;
