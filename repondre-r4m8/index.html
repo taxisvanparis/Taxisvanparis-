@@ -144,6 +144,7 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
 .mode button{border:0;background:none;border-radius:10px;min-height:42px;font-weight:700;font-size:14.5px;color:var(--muted);cursor:pointer;padding:4px}
 .mode button[aria-pressed="true"]{background:#14161B;color:#fff}
 .mad .in1.a,.mad #swap,.mad #ar,.mad #ret{display:none}.mad .rt{grid-template-columns:1fr}.mad .in1:first-child::after{display:none}.mad .g2.t{grid-template-columns:1fr}
+.rtp{display:grid;grid-template-columns:1fr 112px;gap:10px;align-items:stretch}.rtp .th input{height:100%;min-height:46px}.rtp .tog small{display:block;font-weight:500;font-size:12.5px;opacity:.8}
 .th{position:relative;display:flex;align-items:center}.th input{padding-right:46px!important;text-align:center;font-size:19px!important;font-weight:800!important;background:#fff!important}.th i{position:absolute;right:10px;font-style:normal;font-size:13px}
 </style>
 </head>
@@ -176,6 +177,7 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
       <input id="prog" placeholder="Programme (facultatif) : visite de Paris…" aria-label="Programme" autocomplete="off" hidden>
       <div class="g2"><div class="cnt2">👶 Siège bébé<div><button class="step" data-c="sb" data-d="-1" aria-label="Moins : 👶 Siège bébé">−</button><output id="sb">0</output><button class="step" data-c="sb" data-d="1" aria-label="Plus : 👶 Siège bébé">+</button></div></div><div class="cnt2">🧒 Rehausseur<div><button class="step" data-c="re" data-d="-1" aria-label="Moins : 🧒 Rehausseur">−</button><output id="re">0</output><button class="step" data-c="re" data-d="1" aria-label="Plus : 🧒 Rehausseur">+</button></div></div></div>
       <div class="g2 t" style="grid-template-columns:1fr"><button class="tog" id="ar" aria-pressed="false">🔁 Aller-retour</button></div>
+      <div class="rtp" id="rtp" hidden><button class="tog" id="rto" aria-pressed="true"></button><div class="th"><input id="rpx" inputmode="decimal" autocomplete="off" aria-label="Prix du retour proposé"><i>€</i></div></div>
       <div class="veh" id="veh"><button data-v="Berline"><img src="berline.jpg" alt="" width="640" height="340"><em>Berline<small>1 à 4 pers.</small></em><span></span></button><button data-v="Van"><img src="van.jpg" alt="" width="640" height="340"><em>Van Classe V<small>1 à 8 pers.</small></em><span></span></button></div>
     </div>
   </div>
@@ -389,6 +391,16 @@ function calcule(v){
   return {prix:x.prix+y.prix,forfait:x.forfait&&y.forfait?x.forfait+" + retour":"",detail:"aller "+x.prix+" € + retour "+y.prix+" €"};
 }
 function prixVeh(ok){$("veh").querySelectorAll("button").forEach(b=>b.lastElementChild.textContent=b.dataset.v==="Berline"&&N.pax>4?"4 max":ok?(O.mad?(taux(b.dataset.v)?rond(taux(b.dataset.v)*N.h)+" €":""):calcule(b.dataset.v).prix+" €"):"")}
+// Retour proposé au client quand il confirme (aéroport ou gare d'un seul côté, jamais pour un aller-retour)
+const RP={on:true,man:false,p:""},hub=p=>roissy(p)||orly(p)||beauvais(p)||gareParis(p);
+const retourOk=()=>!!(!O.mad&&!O.ar&&res&&P.dep&&P.arr&&hub(P.dep)!==hub(P.arr));
+function retourVu(){
+  const ok=retourOk();$("rtp").hidden=!ok;if(!ok)return;
+  if(!RP.man)RP.p=String(tarif(P.arr,P.dep,kmVal,veh==="Van",N.pax,"",O.siege).prix);
+  if(document.activeElement!==$("rpx"))$("rpx").value=RP.p;$("rpx").disabled=!RP.on;$("rto").setAttribute("aria-pressed",RP.on);
+  $("rto").innerHTML=RP.on?"✓ Retour proposé<small>quand le client confirme</small>":"Retour non proposé<small>touche pour l'activer</small>";
+}
+$("rto").onclick=()=>{RP.on=!RP.on;recalcul()};$("rpx").addEventListener("focus",()=>$("rpx").select());$("rpx").addEventListener("input",()=>{RP.man=true;RP.p=$("rpx").value.trim();ecrire()});$("rpx").addEventListener("blur",()=>{if(!(nb(RP.p)>0)){RP.man=false;recalcul()}});
 let calcN=0,kmCle="",kmVal=0,manuel=false,trajet="";
 function prixVu(){$("prix").style.width=Math.max(2,$("prix").value.length)+.4+"ch";$("auto").hidden=!(manuel&&res);if(res)$("auto").textContent="↺ Remettre le prix calculé : "+res.prix+" €"}
 async function recalcul(){
@@ -401,7 +413,7 @@ async function recalcul(){
   }
   if(!a||!b){res=null;manuel=false;trajet="";$("prix").value="";prixVu();prixVeh(false);$("why").textContent="Choisis le départ et l'arrivée dans la liste.";ecrire();return}
   const c=[a.lat,a.lon,b.lat,b.lon].join();
-  if(c+O.ar!==trajet){trajet=c+O.ar;ref="";manuel=false;res=null}
+  if(c+O.ar!==trajet){trajet=c+O.ar;ref="";manuel=false;RP.on=true;RP.man=false;res=null}
   if(c!==kmCle){
     if(!manuel)$("prix").value="";$("why").textContent="Calcul du prix…";ecrire();
     const maps=await attendreMaps(),km=maps?await kmRoute(a,b):Math.round(gps(a.lat,a.lon,b.lat,b.lon)*1.35);
@@ -433,10 +445,12 @@ let ref="";const numRef=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");r
 function lienDevis(){
   if(!ref)ref=numRef();
   const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr"),P.dep?P.dep.zone||P.dep.t:"",!O.mad&&P.arr?P.arr.zone||P.arr.t:""];
+  if(retourOk()&&RP.on&&/^\d+([.,]\d{1,2})?$/.test(RP.p)&&nb(RP.p)>0)a.push(RP.p,hub(P.arr)?1:0);
   return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
 function ecrire(){
+  retourVu();
   const t=T[lang],date=$("date").value,h=$("heure").value,d2=$("date2").value,h2=$("heure2").value,prix=$("prix").value.trim();
   const pret=!!(P.dep&&(O.mad||P.arr)&&prix),m=MD[lang],pg=$("prog").value.trim();$("rep").hidden=$("bar").hidden=!pret;if(!pret){if(!P.dep)ref="";return}
   const url=lienDevis();$("voir").href=url;
@@ -534,14 +548,15 @@ $("resa").onclick=()=>copier(bloc("dep","arr",$("date").value,$("heure").value)+
 const CH=["date","heure","date2","heure2","nom","tel","vol","prog"],CLE="tvp_devis";
 const lireH=()=>{try{return JSON.parse(localStorage.getItem(CLE))||[]}catch(e){return []}};
 function garder(){
-  const x={P:{dep:P.dep,arr:P.arr},N:{...N},O:{...O},veh,lang,prix:$("prix").value,man:manuel};CH.forEach(i=>x[i]=$(i).value);
+  const x={P:{dep:P.dep,arr:P.arr},N:{...N},O:{...O},veh,lang,prix:$("prix").value,man:manuel,rp:{...RP}};CH.forEach(i=>x[i]=$(i).value);
   const id=JSON.stringify(x),l=lireH().filter(y=>{const{t,...z}=y;return JSON.stringify(z)!==id});l.unshift({...x,t:Date.now()});
   try{localStorage.setItem(CLE,JSON.stringify(l.slice(0,30)))}catch(e){}
 }
 async function reprendre(x){
   P.dep=x.P.dep;P.arr=x.P.arr;Object.assign(N,{sb:x.O.siege?1:0,re:0},x.N);Object.assign(O,x.O);veh=x.veh;lang=x.lang;CH.forEach(i=>$(i).value=x[i]||"");
   if(!("mad" in x.O))O.mad=false;["dep","arr"].forEach(i=>{fermer(i);$(i).value=P[i]?P[i].t:"";$(i).classList.toggle("ok",!!P[i])});actif="";dessinerLangs();dessiner();$("dh").close();scrollTo(0,0);
-  trajet="";await recalcul();if(x.man||String(res&&res.prix)!==x.prix){manuel=true;$("prix").value=x.prix;recalcul()}
+  trajet="";await recalcul();if(x.man||String(res&&res.prix)!==x.prix){manuel=true;$("prix").value=x.prix;await recalcul()}
+  if(x.rp){Object.assign(RP,x.rp);ecrire()}
 }
 $("hist").onclick=()=>{
   const l=lireH();$("hv").hidden=!l.length;
