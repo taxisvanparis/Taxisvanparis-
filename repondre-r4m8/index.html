@@ -385,9 +385,9 @@ function lister(id,l){
 $("swap").onclick=()=>{const a=P.dep,b=P.arr;P.dep=b;P.arr=a;["dep","arr"].forEach(id=>{fermer(id);$(id).value=P[id]?P[id].t:"";$(id).classList.toggle("ok",!!P[id])});recalcul()};
 
 /* Prix */
-function calcule(v){
-  const a=P.dep,b=P.arr,van=v==="Van",x=tarif(a,b,kmVal,van,N.pax,$("heure").value,O.siege);if(!O.ar)return x;
-  const y=tarif(b,a,kmVal,van,N.pax,$("heure2").value,O.siege);
+function calcule(v,np=N.pax){
+  const a=P.dep,b=P.arr,van=v==="Van",x=tarif(a,b,kmVal,van,np,$("heure").value,O.siege);if(!O.ar)return x;
+  const y=tarif(b,a,kmVal,van,np,$("heure2").value,O.siege);
   return {prix:x.prix+y.prix,forfait:x.forfait&&y.forfait?x.forfait+" + retour":"",detail:"aller "+x.prix+" € + retour "+y.prix+" €"};
 }
 function prixVeh(ok){$("veh").querySelectorAll("button").forEach(b=>b.lastElementChild.textContent=b.dataset.v==="Berline"&&N.pax>4?"4 max":ok?(O.mad?(taux(b.dataset.v)?rond(taux(b.dataset.v)*N.h)+" €":""):calcule(b.dataset.v).prix+" €"):"")}
@@ -400,12 +400,16 @@ function retourVu(){
   if(document.activeElement!==$("rpx"))$("rpx").value=RP.p;$("rpx").disabled=!RP.on;$("rto").setAttribute("aria-pressed",RP.on);
   $("rto").innerHTML=RP.on?"✓ Retour proposé<small>quand le client confirme</small>":"Retour non proposé<small>touche pour l'activer</small>";
 }
-// Prix du retour selon le nombre de passagers (« 1:85,6:95 ») : le client peut le changer. Un prix modifié à la main garde le même écart.
-function grilleRet(){
-  const van=veh==="Van",f=n=>tarif(P.arr,P.dep,kmVal,van,n,"",O.siege).prix,e=nb(RP.p)-f(N.pax),g=[];let d=0;
-  for(let n=1;n<=(van?8:4);n++){const p=n===N.pax?nb(RP.p):Math.max(1,rond(f(n)+e));if(p!==d)g.push(n+":"+p);d=p}
+// Prix selon le nombre de passagers (« 1:75,5:100,6:105 ») : le client peut corriger son groupe. Berline jusqu'à 4, van au-delà.
+// Un prix modifié à la main garde le même écart.
+function grille(f,prix){
+  const e=nb(prix)-f(N.pax),g=[];let d=0;
+  for(let n=1;n<=8;n++){const p=n===N.pax?nb(prix):Math.max(1,rond(f(n)+e));if(p!==d)g.push(n+":"+p);d=p}
   return g.join();
 }
+const vehN=n=>veh==="Van"||n>4?"Van":"Berline";
+const grilleRet=()=>grille(n=>tarif(P.arr,P.dep,kmVal,vehN(n)==="Van",n,"",O.siege).prix,RP.p);
+const grilleAller=()=>res&&nb($("prix").value)>0?grille(n=>O.mad?rond((taux(vehN(n))||taux(veh))*N.h):calcule(vehN(n),n).prix,$("prix").value):"";
 $("rto").onclick=()=>{RP.on=!RP.on;recalcul()};$("rpx").addEventListener("focus",()=>$("rpx").select());$("rpx").addEventListener("input",()=>{RP.man=true;RP.p=$("rpx").value.trim();ecrire()});$("rpx").addEventListener("blur",()=>{if(!(nb(RP.p)>0)){RP.man=false;recalcul()}});
 let calcN=0,kmCle="",kmVal=0,manuel=false,trajet="";
 function prixVu(){$("prix").style.width=Math.max(2,$("prix").value.length)+.4+"ch";$("auto").hidden=!(manuel&&res);if(res)$("auto").textContent="↺ Remettre le prix calculé : "+res.prix+" €"}
@@ -451,7 +455,8 @@ let ref="";const numRef=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");r
 function lienDevis(){
   if(!ref)ref=numRef();
   const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr"),P.dep?P.dep.zone||P.dep.t:"",!O.mad&&P.arr?P.arr.zone||P.arr.t:""];
-  if(retourOk()&&RP.on&&/^\d+([.,]\d{1,2})?$/.test(RP.p)&&nb(RP.p)>0)a.push(RP.p,hub(P.arr)?1:0,grilleRet());
+  if(retourOk()&&RP.on&&/^\d+([.,]\d{1,2})?$/.test(RP.p)&&nb(RP.p)>0)a.push(RP.p,hub(P.arr)?1:0,grilleRet());else a.push("",0,"");
+  a.push(grilleAller());
   return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
