@@ -64,7 +64,7 @@ input[aria-invalid]{border-color:#B3261E;box-shadow:0 0 0 2px rgba(179,38,30,.16
   <section class="card urg" id="urg" hidden role="status"><h2 id="u1"></h2><p id="u2"></p></section>
   <div id="zerr"><p class="ep" id="err" role="alert" hidden></p><a class="btn" id="w5" target="_blank" rel="noopener" hidden></a></div>
   <section class="card"><ul id="inc"></ul></section>
-  <div class="two"><a class="btn" id="tel" href="tel:+33667402005"></a><a class="btn" id="ask" target="_blank" rel="noopener"></a></div>
+  <div class="two" id="duo"><a class="btn" id="tel" href="tel:+33667402005"></a><a class="btn" id="ask" target="_blank" rel="noopener"></a></div>
   <p class="pied"><a href="https://www.taxisvanparis.fr" style="color:inherit">taxisvanparis.fr</a> · <span dir="ltr">+33 6 67 40 20 05</span></p>
 </main>
 <div class="bar"><div class="prix"><span id="lx"></span><strong id="px"></strong></div><button class="go" id="go"></button><a class="go" id="gc" href="tel:+33667402005" style="text-decoration:none" hidden></a><a class="go wa2" id="gw" target="_blank" rel="noopener" hidden></a></div>
@@ -122,7 +122,7 @@ async function base(){
 let fait=false;S("u1",x.u1);S("u2",x.u2);S("gw",x.uw);S("gc",x.uc);
 function urgence(){
   if(fait||$("go").disabled)return false;const c=choisi(),u=iso.test(c.D)&&!!c.H&&!passe(c.D,c.H)&&proche(c.D,c.H);
-  $("urg").hidden=$("gw").hidden=$("gc").hidden=!u;$("coord").hidden=$("go").hidden=u;if(u){$("err").hidden=$("w5").hidden=true;$("gw").href=lien(recap(x.um))}
+  $("urg").hidden=$("gw").hidden=$("gc").hidden=!u;$("duo").hidden=u;$("coord").hidden=$("go").hidden=u;if(u){$("err").hidden=$("w5").hidden=true;$("gw").href=lien(recap(x.um))}
   return u;
 }
 ["d","t","d2","t2"].forEach(i=>$(i).addEventListener("change",urgence));setInterval(urgence,30000);
@@ -130,7 +130,7 @@ let ajout=null;const garde=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeou
 const CLE="tvp_devis_"+ref+"_"+prix;
 function fini(tel,mail){
   const o=mail?x.oe:"";S("fh",x.h2);S("f1",x.m1);S("f2",x.m2.replace("{o}",o));S("fr",t.r+ref);
-  fait=true;$("urg").hidden=$("gw").hidden=$("gc").hidden=true;$("go").hidden=false;$("merci").hidden=false;["choix","choix2","coord","zerr"].forEach(i=>$(i).hidden=true);S("go",x.wh);$("go").onclick=()=>{location.href=lien(t.qu+" ("+ref+") : ")};scrollTo({top:0,behavior:"smooth"});
+  fait=true;$("duo").hidden=false;$("duo").style.gridTemplateColumns="1fr";$("ask").hidden=true;$("urg").hidden=$("gw").hidden=$("gc").hidden=true;$("go").hidden=false;$("merci").hidden=false;["choix","choix2","coord","zerr"].forEach(i=>$(i).hidden=true);S("go",x.wh);$("go").onclick=()=>{location.href=lien(t.qu+" ("+ref+") : ")};scrollTo({top:0,behavior:"smooth"});
 }
 $("go").onclick=async()=>{
   document.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));$("err").hidden=$("w5").hidden=true;
