@@ -1623,17 +1623,17 @@ function anonymise(title,location){
     return t ? t[1] : "en";
   }
   const CONF_TXT = {
-    fr: { loc: "fr-FR", bj: "Bonjour", moi: "c'est votre chauffeur Taxis Van Paris 🚖", conf: "Je vous confirme votre course", du: " du ", a: " à ", dep: "Départ", arr: "Arrivée", fin: "Je serai là à l'heure prévue. À bientôt !",
+    fr: { bag: "Merci de m'envoyer un message quand vous serez aux bagages.", loc: "fr-FR", bj: "Bonjour", moi: "c'est votre chauffeur Taxis Van Paris 🚖", conf: "Je vous confirme votre course", du: " du ", a: " à ", dep: "Départ", arr: "Arrivée", fin: "Je serai là à l'heure prévue. À bientôt !",
       ok: "votre réservation Taxis Van Paris est confirmée.", date: "Date", veh: "Véhicule", pers: "pers.", prix: "Prix", pai: "Paiement à bord (CB ou espèces). Annulation gratuite jusqu'à 24 h avant.", van: "Van", ber: "Berline" },
-    en: { loc: "en-GB", bj: "Hello", moi: "this is your Taxis Van Paris driver 🚖", conf: "I confirm your ride", du: " on ", a: " at ", dep: "Pick-up", arr: "Drop-off", fin: "I will be there on time. See you soon!",
+    en: { bag: "Please send me a message when you are at baggage claim.", loc: "en-GB", bj: "Hello", moi: "this is your Taxis Van Paris driver 🚖", conf: "I confirm your ride", du: " on ", a: " at ", dep: "Pick-up", arr: "Drop-off", fin: "I will be there on time. See you soon!",
       ok: "your Taxis Van Paris booking is confirmed.", date: "Date", veh: "Vehicle", pers: "pax", prix: "Price", pai: "Payment on board (card or cash). Free cancellation up to 24 h before.", van: "Van", ber: "Sedan" },
-    es: { loc: "es-ES", bj: "Hola", moi: "soy su chófer de Taxis Van Paris 🚖", conf: "Le confirmo su traslado", du: " del ", a: " a las ", dep: "Salida", arr: "Llegada", fin: "Estaré allí a la hora prevista. ¡Hasta pronto!",
+    es: { bag: "Por favor, envíeme un mensaje cuando esté recogiendo el equipaje.", loc: "es-ES", bj: "Hola", moi: "soy su chófer de Taxis Van Paris 🚖", conf: "Le confirmo su traslado", du: " del ", a: " a las ", dep: "Salida", arr: "Llegada", fin: "Estaré allí a la hora prevista. ¡Hasta pronto!",
       ok: "su reserva con Taxis Van Paris está confirmada.", date: "Fecha", veh: "Vehículo", pers: "pers.", prix: "Precio", pai: "Pago a bordo (tarjeta o efectivo). Cancelación gratuita hasta 24 h antes.", van: "Van", ber: "Sedán" },
-    it: { loc: "it-IT", bj: "Buongiorno", moi: "sono il suo autista Taxis Van Paris 🚖", conf: "Le confermo la sua corsa", du: " di ", a: " alle ", dep: "Partenza", arr: "Arrivo", fin: "Sarò lì all'orario previsto. A presto!",
+    it: { bag: "Per favore, mi invii un messaggio quando sarà al ritiro bagagli.", loc: "it-IT", bj: "Buongiorno", moi: "sono il suo autista Taxis Van Paris 🚖", conf: "Le confermo la sua corsa", du: " di ", a: " alle ", dep: "Partenza", arr: "Arrivo", fin: "Sarò lì all'orario previsto. A presto!",
       ok: "la sua prenotazione Taxis Van Paris è confermata.", date: "Data", veh: "Veicolo", pers: "pers.", prix: "Prezzo", pai: "Pagamento a bordo (carta o contanti). Cancellazione gratuita fino a 24 h prima.", van: "Van", ber: "Berlina" },
-    pt: { loc: "pt-PT", bj: "Olá", moi: "sou o seu motorista Taxis Van Paris 🚖", conf: "Confirmo a sua viagem", du: " de ", a: " às ", dep: "Partida", arr: "Chegada", fin: "Estarei lá à hora prevista. Até breve!",
+    pt: { bag: "Por favor, envie-me uma mensagem quando estiver na recolha de bagagens.", loc: "pt-PT", bj: "Olá", moi: "sou o seu motorista Taxis Van Paris 🚖", conf: "Confirmo a sua viagem", du: " de ", a: " às ", dep: "Partida", arr: "Chegada", fin: "Estarei lá à hora prevista. Até breve!",
       ok: "a sua reserva Taxis Van Paris está confirmada.", date: "Data", veh: "Veículo", pers: "pess.", prix: "Preço", pai: "Pagamento a bordo (cartão ou dinheiro). Cancelamento gratuito até 24 h antes.", van: "Van", ber: "Berlina" },
-    de: { loc: "de-DE", bj: "Guten Tag", moi: "hier ist Ihr Fahrer von Taxis Van Paris 🚖", conf: "Ich bestätige Ihre Fahrt", du: " am ", a: " um ", dep: "Abholung", arr: "Ziel", fin: "Ich bin pünktlich da. Bis bald!",
+    de: { bag: "Bitte schreiben Sie mir eine Nachricht, sobald Sie an der Gepäckausgabe sind.", loc: "de-DE", bj: "Guten Tag", moi: "hier ist Ihr Fahrer von Taxis Van Paris 🚖", conf: "Ich bestätige Ihre Fahrt", du: " am ", a: " um ", dep: "Abholung", arr: "Ziel", fin: "Ich bin pünktlich da. Bis bald!",
       ok: "Ihre Buchung bei Taxis Van Paris ist bestätigt.", date: "Datum", veh: "Fahrzeug", pers: "Pers.", prix: "Preis", pai: "Zahlung im Fahrzeug (Karte oder bar). Kostenlose Stornierung bis 24 Std. vorher.", van: "Van", ber: "Limousine" }
   };
   function confInfos(r) {
@@ -1644,6 +1644,13 @@ function anonymise(title,location){
     const h = r.heure ? (fr ? r.heure.replace(":", "h") : r.heure) : "";
     return { L, jour, nom, h };
   }
+  // Vrai départ d'aéroport (pas un hôtel à Roissy, une gare ou une avenue Charles de Gaulle)
+  function departAeroport(r) {
+    const d = String(r.dep || "").trim();
+    if (/h[ôo]tel|\bibis\b|mercure|pullman|sheraton|hilton|marriott|campanile|kyriad|hyatt|radisson|holiday inn|premi[èe]re classe|\bb&b\b|\bgare\b|\bstation\b/i.test(d)) return false;
+    if (/a[ée]roport|airport|aeropuerto|\bcdg\b/i.test(d)) return !/^\s*\d+\s*(bis|ter)?,?\s*(rue|avenue|av\.?|bd|boulevard|route|all[ée]e|place)\b/i.test(d);
+    return /^(paris[\s-]+)?(roissy([\s-]+charles[\s-]+de[\s-]+gaulle)?|charles[\s-]+de[\s-]+gaulle|orly|beauvais([\s-]+till[ée])?)([\s,-]*(sud|ouest|terminal|t)?\s*\d?\s*[a-g]?)?$/i.test(d);
+  }
   function waClient(r) {
     const n = waNumClient(r.tel); if (!n) return "";
     const { L, jour, nom, h } = confInfos(r);
@@ -1652,7 +1659,7 @@ function anonymise(title,location){
     const enCompte = r.tournage || /\ben\s+compte\b/i.test([r.prix, r.paiement, r.note, r.nom].map(v => String(v ?? "")).join(" "));
     const px = p > 0 && !enCompte ? (Number.isInteger(p) ? String(p) : L === CONF_TXT.en ? p.toFixed(2) : p.toFixed(2).replace(".", ",")) : "";
     const txt = `${L.bj}${nom ? " " + nom : ""}, ${L.moi}\n${L.conf}${jour ? L.du + jour : ""}${h ? L.a + h : ""}` +
-      `${r.dep ? "\n📍 " + L.dep + " : " + r.dep : ""}${r.arr ? "\n🏁 " + L.arr + " : " + r.arr : ""}${px ? "\n💶 " + L.prix + " : " + px + " €" : ""}\n${L.fin}\nTaxis Van Paris — ${L === CONF_TXT.fr ? "06 67 40 20 05" : "+33 6 67 40 20 05"}`;
+      `${r.dep ? "\n📍 " + L.dep + " : " + r.dep : ""}${r.arr ? "\n🏁 " + L.arr + " : " + r.arr : ""}${px ? "\n💶 " + L.prix + " : " + px + " €" : ""}${departAeroport(r) ? "\n🧳 " + L.bag : ""}\n${L.fin}\nTaxis Van Paris — ${L === CONF_TXT.fr ? "06 67 40 20 05" : "+33 6 67 40 20 05"}`;
     return `<a class="cal-btn wa-btn" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(txt)}">💬 Confirmation WhatsApp client</a> `;
   }
   // SMS au client : même confirmation, envoyée par l'appli Messages du téléphone (gratuit, via le forfait)
