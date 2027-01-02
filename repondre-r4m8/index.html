@@ -332,15 +332,17 @@ const lieu=id=>P[id]?(P[id].tr&&P[id].tr[lang])||court(P[id].t):$(id).value.trim
 const LANGS=[["fr","FR"],["en","EN"],["es","ES"],["it","IT"],["ar","ع"]];
 function dessinerLangs(){$("langs").innerHTML=LANGS.map(([c,l])=>`<button type="button" data-l="${c}" aria-pressed="${c===lang}">${l}</button>`).join("");
   $("langs").querySelectorAll("button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;dessinerLangs();ecrire()})}
+// Siège enfant : uniquement en van. La berline revient si on retire le siège.
+let vanAuto=false;
 function dessiner(){
-  if(N.pax>4)veh="Van";
+  const kid=N.sb+N.re>0;if(veh==="Berline"&&(N.pax>4||kid)){veh="Van";vanAuto=kid}else if(vanAuto&&!kid){vanAuto=false;if(N.pax<=4)veh="Berline"}
   $("carte").classList.toggle("mad",O.mad);$("madz").hidden=$("prog").hidden=!O.mad;$("mt").setAttribute("aria-pressed",!O.mad);$("mm").setAttribute("aria-pressed",O.mad);
   $("dep").placeholder=O.mad?"Lieu de prise en charge":"Départ";$("h").textContent=N.h;$("thl").textContent="Tarif "+(veh==="Van"?"van":"berline");if(document.activeElement!==$("th"))$("th").value=TH[veh]||"";
   $("pax").textContent=N.pax;$("bag").textContent=N.bag;
   O.siege=N.sb+N.re>0;$("ar").setAttribute("aria-pressed",O.ar);$("sb").textContent=N.sb;$("re").textContent=N.re;$("ret").hidden=!O.ar;puces();$("hero").style.backgroundImage="url(../img/"+(veh==="Van"?"van":"berline")+".jpg)";
-  $("veh").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.v===veh);b.disabled=b.dataset.v==="Berline"&&N.pax>4});
+  $("veh").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.v===veh);b.disabled=b.dataset.v==="Berline"&&(N.pax>4||kid)});
 }
-$("veh").querySelectorAll("button").forEach(b=>b.onclick=()=>{veh=b.dataset.v;dessiner();recalcul()});
+$("veh").querySelectorAll("button").forEach(b=>b.onclick=()=>{veh=b.dataset.v;vanAuto=false;dessiner();recalcul()});
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const c=b.dataset.c;N[c]=Math.min({pax:8,bag:20,h:24,sb:2,re:2}[c],Math.max(c==="pax"||c==="h"?1:0,N[c]+ +b.dataset.d));dessiner();c==="bag"?ecrire():recalcul()});
 
 $("ar").onclick=()=>{O.ar=!O.ar;dessiner();recalcul()};
@@ -390,7 +392,7 @@ function calcule(v,np=N.pax){
   const y=tarif(b,a,kmVal,van,np,$("heure2").value,O.siege);
   return {prix:x.prix+y.prix,forfait:x.forfait&&y.forfait?x.forfait+" + retour":"",detail:"aller "+x.prix+" € + retour "+y.prix+" €"};
 }
-function prixVeh(ok){$("veh").querySelectorAll("button").forEach(b=>b.lastElementChild.textContent=b.dataset.v==="Berline"&&N.pax>4?"4 max":ok?(O.mad?(taux(b.dataset.v)?rond(taux(b.dataset.v)*N.h)+" €":""):calcule(b.dataset.v).prix+" €"):"")}
+function prixVeh(ok){$("veh").querySelectorAll("button").forEach(b=>b.lastElementChild.textContent=b.dataset.v==="Berline"&&N.pax>4?"4 max":b.dataset.v==="Berline"&&N.sb+N.re?"sans siège":ok?(O.mad?(taux(b.dataset.v)?rond(taux(b.dataset.v)*N.h)+" €":""):calcule(b.dataset.v).prix+" €"):"")}
 // Retour proposé au client quand il confirme (aéroport ou gare d'un seul côté, jamais pour un aller-retour)
 const RP={on:true,man:false,p:""},hub=p=>roissy(p)||orly(p)||beauvais(p)||gareParis(p);
 const retourOk=()=>!!(!O.mad&&!O.ar&&res&&P.dep&&P.arr&&hub(P.dep)!==hub(P.arr));
@@ -402,14 +404,18 @@ function retourVu(){
 }
 // Prix selon le nombre de passagers (« 1:75,5:100,6:105 ») : le client peut corriger son groupe. Berline jusqu'à 4, van au-delà.
 // Un prix modifié à la main garde le même écart.
-function grille(f,prix){
-  const e=nb(prix)-f(N.pax),g=[];let d=0;
-  for(let n=1;n<=8;n++){const p=n===N.pax?nb(prix):Math.max(1,rond(f(n)+e));if(p!==d)g.push(n+":"+p);d=p}
+function grille(f,prix,fb=f){
+  const e=nb(prix)-fb(N.pax),g=[];let d=0;
+  for(let n=1;n<=8;n++){const p=fb===f&&n===N.pax?nb(prix):Math.max(1,rond(f(n)+e));if(p!==d)g.push(n+":"+p);d=p}
   return g.join();
 }
 const vehN=n=>veh==="Van"||n>4?"Van":"Berline";
 const grilleRet=()=>grille(n=>tarif(P.arr,P.dep,kmVal,vehN(n)==="Van",n,"",O.siege).prix,RP.p);
-const grilleAller=()=>res&&nb($("prix").value)>0?grille(n=>O.mad?rond((taux(vehN(n))||taux(veh))*N.h):calcule(vehN(n),n).prix,$("prix").value):"";
+const prixN=(n,v)=>O.mad?rond((taux(v)||taux(veh))*N.h):calcule(v,n).prix,prixRet=(n,v)=>tarif(P.arr,P.dep,kmVal,v==="Van",n,"",O.siege).prix;
+const grilleAller=()=>res&&nb($("prix").value)>0?grille(n=>prixN(n,vehN(n)),$("prix").value):"";
+// Devis berline : prix du van si le client ajoute un siège enfant
+const vanAller=()=>veh==="Berline"&&res&&nb($("prix").value)>0?grille(n=>prixN(n,"Van"),$("prix").value,n=>prixN(n,vehN(n))):"";
+const vanRet=()=>veh==="Berline"?grille(n=>prixRet(n,"Van"),RP.p,n=>prixRet(n,vehN(n))):"";
 $("rto").onclick=()=>{RP.on=!RP.on;recalcul()};$("rpx").addEventListener("focus",()=>$("rpx").select());$("rpx").addEventListener("input",()=>{RP.man=true;RP.p=$("rpx").value.trim();ecrire()});$("rpx").addEventListener("blur",()=>{if(!(nb(RP.p)>0)){RP.man=false;recalcul()}});
 let calcN=0,kmCle="",kmVal=0,manuel=false,trajet="";
 function prixVu(){$("prix").style.width=Math.max(2,$("prix").value.length)+.4+"ch";$("auto").hidden=!(manuel&&res);if(res)$("auto").textContent="↺ Remettre le prix calculé : "+res.prix+" €"}
@@ -456,7 +462,7 @@ function lienDevis(){
   if(!ref)ref=numRef();
   const v=i=>$(i).value,a=[lang,veh==="Van"?"V":"B",N.pax,N.bag,N.sb+"."+N.re,O.mad?2:O.ar?1:0,O.mad?N.h:0,v("date"),v("heure"),O.ar&&!O.mad?v("date2"):"",O.ar&&!O.mad?v("heure2"):"",v("prix").trim(),ref,v("nom").trim(),v("vol").trim().toUpperCase(),lieu("dep"),O.mad?v("prog").trim():lieu("arr"),P.dep?P.dep.zone||P.dep.t:"",!O.mad&&P.arr?P.arr.zone||P.arr.t:""];
   if(retourOk()&&RP.on&&/^\d+([.,]\d{1,2})?$/.test(RP.p)&&nb(RP.p)>0)a.push(RP.p,hub(P.arr)?1:0,grilleRet());else a.push("",0,"");
-  a.push(grilleAller());
+  a.push(grilleAller(),vanAller(),a[19]?vanRet():"");
   return new URL("../devis/",location.href).href+"#"+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(a)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 const quand=(t,d,h)=>new Date(d+"T"+(h||"12:00")).toLocaleDateString(t.loc,{weekday:"long",day:"numeric",month:"long"})+(h?" "+t.at+" "+h:"");
@@ -564,7 +570,7 @@ function garder(){
   try{localStorage.setItem(CLE,JSON.stringify(l.slice(0,30)))}catch(e){}
 }
 async function reprendre(x){
-  P.dep=x.P.dep;P.arr=x.P.arr;Object.assign(N,{sb:x.O.siege?1:0,re:0},x.N);Object.assign(O,x.O);veh=x.veh;lang=x.lang;CH.forEach(i=>$(i).value=x[i]||"");
+  P.dep=x.P.dep;P.arr=x.P.arr;Object.assign(N,{sb:x.O.siege?1:0,re:0},x.N);Object.assign(O,x.O);veh=x.veh;vanAuto=false;lang=x.lang;CH.forEach(i=>$(i).value=x[i]||"");
   if(!("mad" in x.O))O.mad=false;["dep","arr"].forEach(i=>{fermer(i);$(i).value=P[i]?P[i].t:"";$(i).classList.toggle("ok",!!P[i])});actif="";dessinerLangs();dessiner();$("dh").close();scrollTo(0,0);
   trajet="";await recalcul();if(x.man||String(res&&res.prix)!==x.prix){manuel=true;$("prix").value=x.prix;await recalcul()}
   if(x.rp){Object.assign(RP,x.rp);ecrire()}
@@ -578,7 +584,7 @@ $("hist").onclick=()=>{
 $("dhx").onclick=()=>$("dh").close();
 $("hv").onclick=()=>{if($("hv").textContent==="Tout effacer"){$("hv").textContent="Confirmer : tout effacer";return}try{localStorage.removeItem(CLE)}catch(e){}$("dh").close();toast("Devis effacés")};
 
-$("new").onclick=()=>{N.pax=1;N.bag=0;N.h=4;N.sb=N.re=0;O.siege=O.ar=O.mad=false;manuel=false;veh="Berline";CH.forEach(i=>$(i).value="");P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);dessiner();scrollTo(0,0)};
+$("new").onclick=()=>{N.pax=1;N.bag=0;N.h=4;N.sb=N.re=0;vanAuto=false;O.siege=O.ar=O.mad=false;manuel=false;veh="Berline";CH.forEach(i=>$(i).value="");P.arr=null;$("arr").value="";$("arr").classList.remove("ok");fermer("arr");poser("dep",null);dessiner();scrollTo(0,0)};
 dessinerLangs();dessiner();recalcul();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();

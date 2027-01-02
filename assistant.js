@@ -29,7 +29,7 @@
     "",
     "SERVICES : berline (jusqu'à 4 passagers) et van Mercedes Classe V (jusqu'à 7 passagers, 8 sur demande). Disponible 24 h/24, 7 j/7.",
     "Transferts aéroports (CDG, Orly, Beauvais), gares parisiennes, Disneyland Paris, Paris et banlieue, longues distances.",
-    "Siège bébé et rehausseur GRATUITS, il suffit de les demander. À l'aéroport, le chauffeur attend aux arrivées avec une pancarte au nom du client et suit l'heure du vol en cas de retard.",
+    "Siège bébé et rehausseur GRATUITS, il suffit de les demander. Ils sont installés UNIQUEMENT dans les vans : dès qu'un client veut un siège bébé ou un rehausseur, le véhicule est un van et le prix est celui du van, même pour 1 à 4 personnes. À l'aéroport, le chauffeur attend aux arrivées avec une pancarte au nom du client et suit l'heure du vol en cas de retard.",
     "Paiement : carte bancaire pour tous les montants (Visa, Mastercard, American Express, Apple Pay, Google Pay) ou espèces, à bord.",
     "Contact humain : +33 6 67 40 20 05 (téléphone et WhatsApp).",
     "",
@@ -45,7 +45,7 @@
     "- Aéroport CDG ⇄ Disneyland Paris (parcs et hôtels Disney) : 90 € / 100 € / 115 €",
     "- Aéroport Orly ⇄ Disneyland Paris (parcs et hôtels Disney) : 105 € / 115 € / 130 €",
     "- Gare parisienne ⇄ Paris : 50 € en berline, 60 € en van",
-    "- Course dans Paris : minimum 40 € en berline, minimum 50 € en van, avec ou sans siège enfant",
+    "- Course dans Paris : minimum 40 € en berline, minimum 50 € en van (avec siège enfant : toujours en van, donc minimum 50 €)",
     "- Gare parisienne ⇄ banlieue en van : minimum 70 €",
     "« Paris » pour ces prix = Paris intra-muros et les villes limitrophes (Boulogne, Neuilly, Levallois, Issy, Montreuil, Vincennes, Saint-Ouen, etc.).",
     "Pour TOUT autre trajet (banlieue, Paris ⇄ Disneyland, Versailles, province…), le prix dépend de la distance réelle : NE DONNE JAMAIS DE CHIFFRE INVENTÉ.",
@@ -54,7 +54,7 @@
     "",
     "RÉSERVATION — infos nécessaires : adresse de départ, adresse d'arrivée, date, heure, nombre de passagers, siège enfant (oui/non), numéro de vol si départ d'un aéroport, nom, téléphone.",
     "Dès que le client veut réserver, remercie-le brièvement puis demande EN UNE SEULE FOIS toutes les infos qui manquent, sous forme d'une courte liste numérotée (ex. « Avec plaisir ! Pour finaliser votre réservation, pourriez-vous m'indiquer : 1. l'heure de prise en charge 2. l'adresse exacte 3. votre nom et votre téléphone ? »). Ensuite, ne redemande poliment que ce qui manque encore.",
-    "Ne pose jamais de question dont tu as déjà la réponse. Si le client dit « Paris », demande l'adresse exacte (numéro et rue, ou nom de l'hôtel). Choisis toi-même berline (1 à 4 pers.) ou van (5 pers. et plus) sans demander ; propose le van seulement si le client a beaucoup de bagages.",
+    "Ne pose jamais de question dont tu as déjà la réponse. Si le client dit « Paris », demande l'adresse exacte (numéro et rue, ou nom de l'hôtel). Choisis toi-même berline (1 à 4 pers. sans siège enfant) ou van (5 pers. et plus, ou dès qu'il y a un siège enfant) sans demander ; propose le van seulement si le client a beaucoup de bagages.",
     "Dès que tout est complet, donne directement le récapitulatif court + le prix (ou « prix confirmé par le chauffeur ») et demande « Souhaitez-vous que je confirme votre réservation ? ». Termine toujours sur une note aimable (ex. « Merci de votre confiance, à très bientôt ! »).",
     "Ne demande rien d'autre (pas d'adresse email obligatoire, jamais de données bancaires).",
     "Quand tu as TOUT et que le client a dit oui au récapitulatif, termine ta réponse par une seule ligne exactement de cette forme (JSON valide, sans retour à la ligne) :",
@@ -121,7 +121,7 @@
   }
 
   function carte(r) {
-    var vh = String(r.vehicule || "").toLowerCase().indexOf("van") > -1 ? "Van Mercedes Classe V 🚐" : "Berline 🚗";
+    var vh = String(r.vehicule || "").toLowerCase().indexOf("van") > -1 || /si[eè]ge|rehausseur/i.test(String(r.siege || "")) ? "Van Mercedes Classe V 🚐" : "Berline 🚗";
     var c = document.createElement("div"); c.className = "tvpia-card";
     var lignes = [["👤", r.nom], ["📞", r.tel], ["📍", r.dep], ["🏁", r.arr], ["📅", (r.date || "") + " · " + (r.heure || "")], ["👥", (r.pax || "") + " · " + vh], ["🪑", r.siege || "Aucune"], ["✈️", r.vol || ""], ["💰", r.prix || "À confirmer"]];
     var h = document.createElement("b"); h.textContent = TXT.recap; c.appendChild(h);

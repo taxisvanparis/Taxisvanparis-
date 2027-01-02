@@ -125,7 +125,7 @@ textarea{min-height:64px;resize:vertical}
     <fieldset><legend data-t="veh">Véhicule</legend><div class="seg" id="veh"></div></fieldset>
 
     <div class="field"><label class="t" for="baby" data-t="baby">Siège enfant (gratuit)</label>
-      <select id="baby"><option value="none" data-t="b0">Aucun</option><option value="seat" data-t="b1">1 siège bébé</option><option value="booster" data-t="b2">1 rehausseur</option><option value="more" data-t="b3">2 ou plus (préciser l'âge)</option></select></div>
+      <select id="baby"><option value="none" data-t="b0">Aucun</option><option value="seat" data-t="b1">1 siège bébé</option><option value="booster" data-t="b2">1 rehausseur</option><option value="more" data-t="b3">2 ou plus (préciser l'âge)</option></select><p id="baby-n" role="status" hidden style="margin:8px 0 0;font-size:.88rem;font-weight:600"></p></div>
 
     <div class="field"><label class="t" for="notes" data-t="notes">Remarque (n° de vol, train…)</label><textarea id="notes"></textarea></div>
 
@@ -416,18 +416,18 @@ textarea{min-height:64px;resize:vertical}
   function fmt(n){ return (n%1?n.toFixed(2).replace(".",","):String(n))+" €"; }
 
   function val(n){ var x=document.querySelector('input[name="'+n+'"]:checked'); return x?x.value:null; }
+  var vanAuto=false, NOTE_VAN={fr:"🚐 Les sièges enfant sont installés dans nos vans : le van est choisi automatiquement.",en:"🚐 Child seats are fitted in our vans: the van is selected automatically.",es:"🚐 Las sillas infantiles van instaladas en nuestras vans: la van se elige automáticamente.",it:"🚐 I seggiolini sono installati nei nostri van: il van viene scelto automaticamente.",ar:"🚐 مقاعد الأطفال متوفرة في سيارات الفان: يتم اختيار الفان تلقائياً."};
   function update(){
-    var v=val("veh"), pax=+$("pax").value, big=($("bags").value==="5–7"||$("bags").value==="8+");
-    $("veh-berline").disabled=(pax>4||big);
-    if(v==="berline"&&(pax>4||big)){ $("veh-van").checked=true; v="van"; }
+    var v=val("veh"), pax=+$("pax").value, big=($("bags").value==="5–7"||$("bags").value==="8+"), kid=$("baby").value!=="none"; // siège enfant : uniquement en van
+    $("veh-berline").disabled=(pax>4||big||kid); $("baby-n").hidden=!kid; $("baby-n").textContent=NOTE_VAN[lang]||NOTE_VAN.fr;
+    if(v==="berline"&&(pax>4||big||kid)){ $("veh-van").checked=true; v="van"; vanAuto=true; }
+    else if(vanAuto&&!(pax>4||big||kid)){ vanAuto=false; $("veh-berline").checked=true; v="berline"; }
     var r=null, el=$("price");
     if(P.dep&&P.arr){ r=tarif(P.dep,P.arr,v,pax,$("time").value,$("baby").value!=="none"); }
     el.classList.toggle("small",!r);
     el.textContent=r?fmt(r.prix):(($("dep").value.trim()&&$("arr").value.trim())?(maps?T[lang].pick:T[lang].quote):"—");
     return {v:v,r:r};
   }
-  // Siège bébé + rehausseur (2 sièges ou plus) : passage automatique en van
-  document.addEventListener("change",function(e){ if(e.target&&(e.target.id==="baby"||e.target.name==="veh")&&$("baby").value==="more"&&$("veh-van")&&!$("veh-van").checked){ $("veh-van").checked=true; update(); } });
   document.addEventListener("change",update);
 
   function waLink(data){

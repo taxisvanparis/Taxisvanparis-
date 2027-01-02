@@ -86,7 +86,7 @@ try{var c=JSON.parse(localStorage.getItem('tvp_consent')||'null');if(c&&c.v==='g
   ]
 }
 </script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Combien coûte un taxi de Aéroport CDG à Disneyland Paris ?", "acceptedAnswer": {"@type": "Answer", "text": "Notre prix fixe est de 90 € en berline (1 à 4 passagers), 100 € en van jusqu’à 5 et 115 € en van de 6 à 8. Prix par véhicule, bagages et sièges enfant compris."}}, {"@type": "Question", "name": "Combien de temps de Aéroport CDG à Disneyland ?", "acceptedAnswer": {"@type": "Answer", "text": "Environ 35–45 minutes (à peu près 40 km), selon le trafic."}}, {"@type": "Question", "name": "Où retrouver le chauffeur ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans le hall des arrivées, après la récupération des bagages. Votre chauffeur tient une pancarte à votre nom."}}, {"@type": "Question", "name": "Et si notre vol a du retard ?", "acceptedAnswer": {"@type": "Answer", "text": "Donnez-nous votre numéro de vol : votre chauffeur suit l’heure réelle d’atterrissage."}}, {"@type": "Question", "name": "À quelle heure partir de Disneyland pour notre vol ?", "acceptedAnswer": {"@type": "Answer", "text": "Pour un vol international, nous conseillons de partir de Disneyland environ 3 h à 3 h 30 avant le décollage."}}, {"@type": "Question", "name": "Avez-vous des sièges bébé ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, gratuitement : jusqu’à 2 sièges bébé et 2 rehausseurs par véhicule. Indiquez l’âge des enfants à la réservation."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Combien coûte un taxi de Aéroport CDG à Disneyland Paris ?", "acceptedAnswer": {"@type": "Answer", "text": "Notre prix fixe est de 90 € en berline (1 à 4 passagers), 100 € en van jusqu’à 5 et 115 € en van de 6 à 8. Prix par véhicule, bagages compris. Les sièges enfant sont offerts et installés dans nos vans."}}, {"@type": "Question", "name": "Combien de temps de Aéroport CDG à Disneyland ?", "acceptedAnswer": {"@type": "Answer", "text": "Environ 35–45 minutes (à peu près 40 km), selon le trafic."}}, {"@type": "Question", "name": "Où retrouver le chauffeur ?", "acceptedAnswer": {"@type": "Answer", "text": "Dans le hall des arrivées, après la récupération des bagages. Votre chauffeur tient une pancarte à votre nom."}}, {"@type": "Question", "name": "Et si notre vol a du retard ?", "acceptedAnswer": {"@type": "Answer", "text": "Donnez-nous votre numéro de vol : votre chauffeur suit l’heure réelle d’atterrissage."}}, {"@type": "Question", "name": "À quelle heure partir de Disneyland pour notre vol ?", "acceptedAnswer": {"@type": "Answer", "text": "Pour un vol international, nous conseillons de partir de Disneyland environ 3 h à 3 h 30 avant le décollage."}}, {"@type": "Question", "name": "Avez-vous des sièges bébé ?", "acceptedAnswer": {"@type": "Answer", "text": "Oui, gratuitement : jusqu’à 2 sièges bébé et 2 rehausseurs par véhicule. Indiquez l’âge des enfants à la réservation."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Taxis Van Paris", "item": "https://taxisvanparis.fr/"}, {"@type": "ListItem", "position": 2, "name": "CDG ⇄ Disneyland", "item": "https://taxisvanparis.fr/transfert-cdg-disneyland.html"}]}</script>
 <style>
 :root{--gold:#C9A84C;--gold-light:#E8C97A;--noir:#050505;--noir-2:#0D0D0D;--noir-3:#141414;--noir-4:#1C1C1C;--blanc:#F8F5EE;--gris:#8a8a8a;--line:rgba(201,168,76,.18);--wa:#25D366;color-scheme:dark}
@@ -292,6 +292,7 @@ footer .logo span{color:#E8C97A}
       <label>Valises<select id="bk-bags"></select></label>
       <label>Véhicule<select id="bk-veh"><option value="sedan">Berline (1 à 4 passagers)</option><option value="van">Van Mercedes Classe V (1 à 8)</option></select></label>
       <label>Sièges enfant (offerts)<select id="bk-kids"><option value="0">Aucun</option><option value="1b">1 siège bébé (0–13 kg)</option><option value="1r">1 rehausseur (15–36 kg)</option><option value="1b1r">1 siège bébé + 1 rehausseur</option><option value="2r">2 rehausseurs</option><option value="1b2r">1 siège bébé + 2 rehausseurs</option><option value="2b">2 sièges bébé</option></select></label>
+      <p id="bk-kids-n" role="status" hidden style="grid-column:1/-1;margin:0;font-size:.9rem;font-weight:600">🚐 Les sièges enfant sont installés dans nos vans : le van est choisi automatiquement.</p>
       <label>Votre nom<input type="text" id="bk-name" autocomplete="name" required></label>
       <label>Téléphone<input type="tel" id="bk-tel" autocomplete="tel" placeholder="06 12 34 56 78" required></label>
       <label class="full">Remarques <small>(facultatif)</small><textarea id="bk-notes" rows="2" placeholder="Poussette, bagages en plus, arrêt en route…"></textarea></label>
@@ -328,7 +329,7 @@ footer .logo span{color:#E8C97A}
 
 <section><div class="wrap">
   <h2>Questions fréquentes</h2>
-  <details><summary>Combien coûte un taxi de Aéroport CDG à Disneyland Paris ?</summary><p>Notre prix fixe est de 90 € en berline (1 à 4 passagers), 100 € en van jusqu’à 5 et 115 € en van de 6 à 8. Prix par véhicule, bagages et sièges enfant compris.</p></details><details><summary>Combien de temps de Aéroport CDG à Disneyland ?</summary><p>Environ 35–45 minutes (à peu près 40 km), selon le trafic.</p></details><details><summary>Où retrouver le chauffeur ?</summary><p>Dans le hall des arrivées, après la récupération des bagages. Votre chauffeur tient une pancarte à votre nom.</p></details><details><summary>Et si notre vol a du retard ?</summary><p>Donnez-nous votre numéro de vol : votre chauffeur suit l’heure réelle d’atterrissage.</p></details><details><summary>À quelle heure partir de Disneyland pour notre vol ?</summary><p>Pour un vol international, nous conseillons de partir de Disneyland environ 3 h à 3 h 30 avant le décollage.</p></details><details><summary>Avez-vous des sièges bébé ?</summary><p>Oui, gratuitement : jusqu’à 2 sièges bébé et 2 rehausseurs par véhicule. Indiquez l’âge des enfants à la réservation.</p></details>
+  <details><summary>Combien coûte un taxi de Aéroport CDG à Disneyland Paris ?</summary><p>Notre prix fixe est de 90 € en berline (1 à 4 passagers), 100 € en van jusqu’à 5 et 115 € en van de 6 à 8. Prix par véhicule, bagages compris. Les sièges enfant sont offerts et installés dans nos vans.</p></details><details><summary>Combien de temps de Aéroport CDG à Disneyland ?</summary><p>Environ 35–45 minutes (à peu près 40 km), selon le trafic.</p></details><details><summary>Où retrouver le chauffeur ?</summary><p>Dans le hall des arrivées, après la récupération des bagages. Votre chauffeur tient une pancarte à votre nom.</p></details><details><summary>Et si notre vol a du retard ?</summary><p>Donnez-nous votre numéro de vol : votre chauffeur suit l’heure réelle d’atterrissage.</p></details><details><summary>À quelle heure partir de Disneyland pour notre vol ?</summary><p>Pour un vol international, nous conseillons de partir de Disneyland environ 3 h à 3 h 30 avant le décollage.</p></details><details><summary>Avez-vous des sièges bébé ?</summary><p>Oui, gratuitement : jusqu’à 2 sièges bébé et 2 rehausseurs par véhicule. Indiquez l’âge des enfants à la réservation.</p></details>
 </div></section>
 
 <section><div class="wrap">
@@ -470,7 +471,16 @@ var TVP = (function(){
   }
   $('bk-dirs').innerHTML=CFG.dirs.map(function(d){return '<button type="button" data-id="'+d.id+'" aria-pressed="false">'+esc(d.label).replace('🗼 Paris','<span style="white-space:nowrap">'+EIF+'Paris</span>')+'</button>'}).join('');
   [].forEach.call($('bk-dirs').children,function(b){b.onclick=function(){setDir(CFG.dirs.filter(function(x){return x.id===b.dataset.id})[0])}});
-  function veh(){var p=+$('bk-pax').value; if(p>4&&$('bk-veh').value==='sedan'){$('bk-veh').value='van'} return $('bk-veh').value}
+  // Siège enfant : uniquement en van. La berline revient si le client retire le siège.
+  var vanAuto=false;
+  function veh(){
+    var p=+$('bk-pax').value, s=$('bk-veh'), k=!!$('bk-kids')&&$('bk-kids').value!=='0', n=$('bk-kids-n');
+    if(k&&s.value==='sedan'){s.value='van';vanAuto=true}
+    else if(!k&&vanAuto){vanAuto=false;if(p<=4)s.value='sedan'}
+    if(p>4&&s.value==='sedan') s.value='van';
+    s.querySelector('option[value="sedan"]').disabled=k; if(n) n.hidden=!k;
+    return s.value;
+  }
   var last=null;
   function amount(){
     var p=+$('bk-pax').value, v=veh();

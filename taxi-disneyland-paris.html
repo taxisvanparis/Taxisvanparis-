@@ -287,6 +287,7 @@ footer .logo span{color:#E8C97A}
       <label>Valises<select id="bk-bags"></select></label>
       <label>Véhicule<select id="bk-veh"><option value="sedan">Berline (1 à 4 passagers)</option><option value="van">Van Mercedes Classe V (1 à 8)</option></select></label>
       <label>Sièges enfant (offerts)<select id="bk-kids"><option value="0">Aucun</option><option value="1b">1 siège bébé (0–13 kg)</option><option value="1r">1 rehausseur (15–36 kg)</option><option value="1b1r">1 siège bébé + 1 rehausseur</option><option value="2r">2 rehausseurs</option><option value="1b2r">1 siège bébé + 2 rehausseurs</option><option value="2b">2 sièges bébé</option></select></label>
+      <p id="bk-kids-n" role="status" hidden style="grid-column:1/-1;margin:0;font-size:.9rem;font-weight:600">🚐 Les sièges enfant sont installés dans nos vans : le van est choisi automatiquement.</p>
       <label>Votre nom<input type="text" id="bk-name" autocomplete="name" required></label>
       <label>Téléphone<input type="tel" id="bk-tel" autocomplete="tel" placeholder="06 12 34 56 78" required></label>
       <label class="full">Remarques <small>(facultatif)</small><textarea id="bk-notes" rows="2" placeholder="Poussette, bagages en plus, arrêt en route…"></textarea></label>
@@ -469,7 +470,16 @@ var TVP = (function(){
   }
   $('bk-dirs').innerHTML=CFG.dirs.map(function(d){return '<button type="button" data-id="'+d.id+'" aria-pressed="false">'+esc(d.label).replace('🗼 Paris','<span style="white-space:nowrap">'+EIF+'Paris</span>')+'</button>'}).join('');
   [].forEach.call($('bk-dirs').children,function(b){b.onclick=function(){setDir(CFG.dirs.filter(function(x){return x.id===b.dataset.id})[0])}});
-  function veh(){var p=+$('bk-pax').value; if(p>4&&$('bk-veh').value==='sedan'){$('bk-veh').value='van'} return $('bk-veh').value}
+  // Siège enfant : uniquement en van. La berline revient si le client retire le siège.
+  var vanAuto=false;
+  function veh(){
+    var p=+$('bk-pax').value, s=$('bk-veh'), k=!!$('bk-kids')&&$('bk-kids').value!=='0', n=$('bk-kids-n');
+    if(k&&s.value==='sedan'){s.value='van';vanAuto=true}
+    else if(!k&&vanAuto){vanAuto=false;if(p<=4)s.value='sedan'}
+    if(p>4&&s.value==='sedan') s.value='van';
+    s.querySelector('option[value="sedan"]').disabled=k; if(n) n.hidden=!k;
+    return s.value;
+  }
   var last=null;
   function amount(){
     var p=+$('bk-pax').value, v=veh();

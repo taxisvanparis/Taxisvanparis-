@@ -86,7 +86,7 @@ try{var c=JSON.parse(localStorage.getItem('tvp_consent')||'null');if(c&&c.v==='g
   ]
 }
 </script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quanto costa un taxi da Aeroporto di Orly a Disneyland Paris?", "acceptedAnswer": {"@type": "Answer", "text": "Il nostro prezzo fisso è 105 € in berlina (1–4 passeggeri), 115 € in van fino a 5 e 130 € in van da 6 a 8. Prezzo per veicolo, bagagli e seggiolini inclusi."}}, {"@type": "Question", "name": "Quanto dura il tragitto da Aeroporto di Orly a Disneyland?", "acceptedAnswer": {"@type": "Answer", "text": "Circa 50–60 minuti (circa 55 km), a seconda del traffico."}}, {"@type": "Question", "name": "Dove incontriamo l’autista?", "acceptedAnswer": {"@type": "Answer", "text": "Nella sala arrivi, dopo il ritiro bagagli. L’autista tiene un cartello con il vostro nome."}}, {"@type": "Question", "name": "E se il volo è in ritardo?", "acceptedAnswer": {"@type": "Answer", "text": "Indicateci il numero di volo: l’autista segue l’orario reale di atterraggio."}}, {"@type": "Question", "name": "A che ora partire da Disneyland per il volo?", "acceptedAnswer": {"@type": "Answer", "text": "Per un volo internazionale consigliamo di partire da Disneyland circa 3 ore – 3 ore e mezza prima del decollo."}}, {"@type": "Question", "name": "Avete seggiolini per bambini?", "acceptedAnswer": {"@type": "Answer", "text": "Sì, gratuiti: fino a 2 seggiolini e 2 rialzi per veicolo. Indicate l’età dei bambini alla prenotazione."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Quanto costa un taxi da Aeroporto di Orly a Disneyland Paris?", "acceptedAnswer": {"@type": "Answer", "text": "Il nostro prezzo fisso è 105 € in berlina (1–4 passeggeri), 115 € in van fino a 5 e 130 € in van da 6 a 8. Prezzo per veicolo, bagagli inclusi. I seggiolini sono gratuiti e installati nei nostri van."}}, {"@type": "Question", "name": "Quanto dura il tragitto da Aeroporto di Orly a Disneyland?", "acceptedAnswer": {"@type": "Answer", "text": "Circa 50–60 minuti (circa 55 km), a seconda del traffico."}}, {"@type": "Question", "name": "Dove incontriamo l’autista?", "acceptedAnswer": {"@type": "Answer", "text": "Nella sala arrivi, dopo il ritiro bagagli. L’autista tiene un cartello con il vostro nome."}}, {"@type": "Question", "name": "E se il volo è in ritardo?", "acceptedAnswer": {"@type": "Answer", "text": "Indicateci il numero di volo: l’autista segue l’orario reale di atterraggio."}}, {"@type": "Question", "name": "A che ora partire da Disneyland per il volo?", "acceptedAnswer": {"@type": "Answer", "text": "Per un volo internazionale consigliamo di partire da Disneyland circa 3 ore – 3 ore e mezza prima del decollo."}}, {"@type": "Question", "name": "Avete seggiolini per bambini?", "acceptedAnswer": {"@type": "Answer", "text": "Sì, gratuiti: fino a 2 seggiolini e 2 rialzi per veicolo. Indicate l’età dei bambini alla prenotazione."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Taxis Van Paris", "item": "https://taxisvanparis.fr/it.html"}, {"@type": "ListItem", "position": 2, "name": "Orly ⇄ Disneyland", "item": "https://taxisvanparis.fr/trasferimento-orly-disneyland.html"}]}</script>
 <style>
 :root{--gold:#C9A84C;--gold-light:#E8C97A;--noir:#050505;--noir-2:#0D0D0D;--noir-3:#141414;--noir-4:#1C1C1C;--blanc:#F8F5EE;--gris:#8a8a8a;--line:rgba(201,168,76,.18);--wa:#25D366;color-scheme:dark}
@@ -292,6 +292,7 @@ footer .logo span{color:#E8C97A}
       <label>Valigie<select id="bk-bags"></select></label>
       <label>Veicolo<select id="bk-veh"><option value="sedan">Berlina (1–4 passeggeri)</option><option value="van">Van Mercedes Classe V (1–8)</option></select></label>
       <label>Seggiolini (gratuiti)<select id="bk-kids"><option value="0">Nessuno</option><option value="1b">1 seggiolino (0–13 kg)</option><option value="1r">1 rialzo (15–36 kg)</option><option value="1b1r">1 seggiolino + 1 rialzo</option><option value="2r">2 rialzi</option><option value="1b2r">1 seggiolino + 2 rialzi</option><option value="2b">2 seggiolini</option></select></label>
+      <p id="bk-kids-n" role="status" hidden style="grid-column:1/-1;margin:0;font-size:.9rem;font-weight:600">🚐 I seggiolini sono installati nei nostri van: il van viene scelto automaticamente.</p>
       <label>Il vostro nome<input type="text" id="bk-name" autocomplete="name" required></label>
       <label>Telefono / WhatsApp<input type="tel" id="bk-tel" autocomplete="tel" placeholder="+39 333 000 0000" required></label>
       <label class="full">Note <small>(facoltativo)</small><textarea id="bk-notes" rows="2" placeholder="Passeggino, bagagli extra, sosta lungo il tragitto…"></textarea></label>
@@ -327,7 +328,7 @@ footer .logo span{color:#E8C97A}
 
 <section><div class="wrap">
   <h2>Domande frequenti</h2>
-  <details><summary>Quanto costa un taxi da Aeroporto di Orly a Disneyland Paris?</summary><p>Il nostro prezzo fisso è 105 € in berlina (1–4 passeggeri), 115 € in van fino a 5 e 130 € in van da 6 a 8. Prezzo per veicolo, bagagli e seggiolini inclusi.</p></details><details><summary>Quanto dura il tragitto da Aeroporto di Orly a Disneyland?</summary><p>Circa 50–60 minuti (circa 55 km), a seconda del traffico.</p></details><details><summary>Dove incontriamo l’autista?</summary><p>Nella sala arrivi, dopo il ritiro bagagli. L’autista tiene un cartello con il vostro nome.</p></details><details><summary>E se il volo è in ritardo?</summary><p>Indicateci il numero di volo: l’autista segue l’orario reale di atterraggio.</p></details><details><summary>A che ora partire da Disneyland per il volo?</summary><p>Per un volo internazionale consigliamo di partire da Disneyland circa 3 ore – 3 ore e mezza prima del decollo.</p></details><details><summary>Avete seggiolini per bambini?</summary><p>Sì, gratuiti: fino a 2 seggiolini e 2 rialzi per veicolo. Indicate l’età dei bambini alla prenotazione.</p></details>
+  <details><summary>Quanto costa un taxi da Aeroporto di Orly a Disneyland Paris?</summary><p>Il nostro prezzo fisso è 105 € in berlina (1–4 passeggeri), 115 € in van fino a 5 e 130 € in van da 6 a 8. Prezzo per veicolo, bagagli inclusi. I seggiolini sono gratuiti e installati nei nostri van.</p></details><details><summary>Quanto dura il tragitto da Aeroporto di Orly a Disneyland?</summary><p>Circa 50–60 minuti (circa 55 km), a seconda del traffico.</p></details><details><summary>Dove incontriamo l’autista?</summary><p>Nella sala arrivi, dopo il ritiro bagagli. L’autista tiene un cartello con il vostro nome.</p></details><details><summary>E se il volo è in ritardo?</summary><p>Indicateci il numero di volo: l’autista segue l’orario reale di atterraggio.</p></details><details><summary>A che ora partire da Disneyland per il volo?</summary><p>Per un volo internazionale consigliamo di partire da Disneyland circa 3 ore – 3 ore e mezza prima del decollo.</p></details><details><summary>Avete seggiolini per bambini?</summary><p>Sì, gratuiti: fino a 2 seggiolini e 2 rialzi per veicolo. Indicate l’età dei bambini alla prenotazione.</p></details>
 </div></section>
 
 <section><div class="wrap">
@@ -469,7 +470,16 @@ var TVP = (function(){
   }
   $('bk-dirs').innerHTML=CFG.dirs.map(function(d){return '<button type="button" data-id="'+d.id+'" aria-pressed="false">'+esc(d.label).replace('🗼 Paris','<span style="white-space:nowrap">'+EIF+'Paris</span>')+'</button>'}).join('');
   [].forEach.call($('bk-dirs').children,function(b){b.onclick=function(){setDir(CFG.dirs.filter(function(x){return x.id===b.dataset.id})[0])}});
-  function veh(){var p=+$('bk-pax').value; if(p>4&&$('bk-veh').value==='sedan'){$('bk-veh').value='van'} return $('bk-veh').value}
+  // Siège enfant : uniquement en van. La berline revient si le client retire le siège.
+  var vanAuto=false;
+  function veh(){
+    var p=+$('bk-pax').value, s=$('bk-veh'), k=!!$('bk-kids')&&$('bk-kids').value!=='0', n=$('bk-kids-n');
+    if(k&&s.value==='sedan'){s.value='van';vanAuto=true}
+    else if(!k&&vanAuto){vanAuto=false;if(p<=4)s.value='sedan'}
+    if(p>4&&s.value==='sedan') s.value='van';
+    s.querySelector('option[value="sedan"]').disabled=k; if(n) n.hidden=!k;
+    return s.value;
+  }
   var last=null;
   function amount(){
     var p=+$('bk-pax').value, v=veh();
